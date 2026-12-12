@@ -9,7 +9,7 @@ import { navigationAction } from './navigation';
 import { writeErrorMessage } from './fileErrors';
 import { writeCompanionFile } from './companionFile';
 import { decodeDataUrl } from './dataUrl';
-import { readOsmFile } from './osmFile';
+import { readOsmFile, readKmlFile } from './osmFile';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
 import { parseCliArgs } from './cliArgs';
 import { registerBatchHandlers, runCliCommand } from './batchMain';
@@ -472,6 +472,16 @@ ipcMain.handle('open-osm-file', async () => {
   }
 
   return { success: false };
+});
+
+ipcMain.handle('open-kml-file', async () => {
+  const result = await dialog.showOpenDialog(mainWindow!, {
+    title: 'Ouvrir un fichier KML',
+    filters: [{ name: 'Fichiers KML', extensions: ['kml'] }],
+    properties: ['openFile']
+  });
+  if (result.canceled || result.filePaths.length === 0) return { success: false };
+  return readKmlFile(result.filePaths[0]);
 });
 
 // The file loaded last time, read again at startup without a dialog

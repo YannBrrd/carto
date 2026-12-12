@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import * as turf from '@turf/turf';
-import { Zone } from '../types';
+import { MultiZoneState, Zone } from '../types';
 
 /**
  * Outer rings of the union of the zones, as [lat, lng] points: overlapping zones share
@@ -35,6 +35,21 @@ export function mergeZoneRings(zones: Zone[]): [number, number][][] {
  */
 export function generateZoneId(): string {
   return `zone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+}
+
+/**
+ * Zone state after an import: the imported zones replace the others, none is active and the
+ * context fits them. Fresh ids, so the color overrides of the replaced zones are removed
+ * even when the same file is opened again
+ */
+export function importedZoneState(zones: Zone[]): MultiZoneState {
+  const imported = zones.map(zone => ({ ...zone, id: generateZoneId() }));
+  return {
+    zones: imported,
+    activeZoneId: null,
+    contextBounds: calculateContextBounds(imported, null, false),
+    contextBoundsLocked: false,
+  };
 }
 
 /**

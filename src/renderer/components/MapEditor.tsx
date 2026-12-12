@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, FeatureGroup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { RenderStyle, ColorOverridesState, ColorEditMode, ElementCategory, MultiZoneState, Zone } from '../types';
 import { MAX_ZONES, mergeZoneRings } from '../utils/zoneUtils';
+import { readTerritoryKml } from '../utils/kmlReader';
 import { clearAllCaches } from '../utils/osmData';
 import { objectFingerprint } from '../utils/geometry';
 import type { OverlayLayer } from '../utils/osmOverlay';
@@ -63,6 +64,7 @@ interface MapEditorProps {
   onSetActiveZone: (zoneId: string | null) => void;
   onUpdateContextBounds: (bounds: L.LatLngBounds) => void;
   onClearAllZones: () => void;
+  onReplaceZones: (zones: Zone[]) => void;
   // Other props
   colorOverrides?: ColorOverridesState;
   colorEditMode?: ColorEditMode;
@@ -81,6 +83,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
   onSetActiveZone,
   onUpdateContextBounds,
   onClearAllZones,
+  onReplaceZones,
   colorOverrides,
   colorEditMode,
   onApplyColorOverride,
@@ -224,6 +227,9 @@ const MapEditor: React.FC<MapEditorProps> = ({
     editablePointsRef,
     activeZoneIdRef,
     applyRoundingToSelected,
+    simplifyActiveZone,
+    canUndoSimplification,
+    undoSimplification,
     setFinalPolygonRef,
     setEditableMarkers,
     setSelectedMarkerIndices,
@@ -706,6 +712,29 @@ const MapEditor: React.FC<MapEditorProps> = ({
 
   // Export functions are handled by useExport hook
 
+  // The polygons of a KML file replace the zones (the file is checked before anything is lost)
+  const handleOpenKml = async () => {
+    const file = await window.electronAPI.openKmlFile();
+    if (!file.success || file.content === undefined) {
+      if (file.error) setStatusMessage(`Erreur : ${file.error}`);
+      return;
+    }
+    const read = readTerritoryKml(file.content);
+    if (!read.ok) {
+      setStatusMessage(`Erreur : ${file.fileName} ne peut pas être importé. ${read.message}`);
+      return;
+    }
+    const count = multiZoneState.zones.length;
+    if (count > 0 && !window.confirm(`Remplacer ${count > 1 ? `les ${count} zones actuelles` : 'la zone actuelle'} et leurs recolorations par celles de ${file.fileName} ?`)) {
+      return;
+    }
+    clearDrawing();
+    onReplaceZones(read.zones);
+    const n = read.zones.length;
+    setStatusMessage(`${n} zone${n > 1 ? 's importées' : ' importée'} depuis ${file.fileName}`);
+    map?.fitBounds(L.latLngBounds(read.zones.flatMap(zone => zone.coordinates as [number, number][])), { padding: [20, 20] });
+  };
+
   const handleLocationSelect = (lat: number, lon: number, displayName: string, boundingbox?: [number, number, number, number]) => {
     if (map) {
       if (boundingbox) {
@@ -830,6 +859,9 @@ const MapEditor: React.FC<MapEditorProps> = ({
               <button onClick={clearDrawing} disabled={multiZoneState.zones.length === 0 && !isDrawing}>
                 Effacer tout
               </button>
+              <button onClick={handleOpenKml} disabled={isDrawing} title="Remplace les zones par les polygones d'un fichier KML">
+                Ouvrir un KML
+              </button>
             </div>
 
             {multiZoneState.activeZoneId && !isDrawing && (
@@ -848,6 +880,18 @@ const MapEditor: React.FC<MapEditorProps> = ({
                 <div style={{ fontSize: '11px', color: '#666', marginTop: '4px' }}>
                   Ctrl+clic pour sélectionner des points consécutifs
                 </div>
+                <button
+                  onClick={simplifyActiveZone}
+                  title="Retire les points qui s'écartent du contour de moins de 2 pixels au zoom actuel"
+                  style={{ width: '100%', marginTop: '8px' }}
+                >
+                  Simplifier le contour
+                </button>
+                {canUndoSimplification && (
+                  <button onClick={undoSimplification} style={{ width: '100%', marginTop: '4px' }}>
+                    Annuler la simplification
+                  </button>
+                )}
               </div>
             )}
 

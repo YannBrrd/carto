@@ -30,11 +30,13 @@ const zone = {
 const multiZoneState: MultiZoneState = { zones: [zone], activeZoneId: 'z1', contextBounds: null, contextBoundsLocked: false };
 const noop = () => {};
 
-function editor(colorEditMode: ColorEditMode, isPreviewMode = false) {
+function editor(colorEditMode: ColorEditMode, isPreviewMode = false, onReplaceZones: (zones: any[]) => void = noop,
+  state: MultiZoneState = multiZoneState, onUpdateZone: (zoneId: string, updates: any) => void = noop) {
   return (
     <MapEditor
-      renderStyle={MAPS_STYLE} previewStyle={MAPS_STYLE} isPreviewMode={isPreviewMode} multiZoneState={multiZoneState}
-      onAddZone={noop} onUpdateZone={noop} onDeleteZone={noop} onSetActiveZone={noop} onUpdateContextBounds={noop}
+      renderStyle={MAPS_STYLE} previewStyle={MAPS_STYLE} isPreviewMode={isPreviewMode} multiZoneState={state}
+      onReplaceZones={onReplaceZones}
+      onAddZone={noop} onUpdateZone={onUpdateZone} onDeleteZone={noop} onSetActiveZone={noop} onUpdateContextBounds={noop}
       onClearAllZones={noop} colorOverrides={{ overrides: {} }} colorEditMode={colorEditMode} onApplyColorOverride={noop}
     />
   );
@@ -118,5 +120,128 @@ describe('MapEditor KML alongside the map export', () => {
     await settle();
     fireEvent.change(getByDisplayValue('PNG'), { target: { value: 'kml' } });
     expect(queryByLabelText('Joindre le KML des zones')).toBeNull();
+  });
+});
+
+describe('MapEditor KML import', () => {
+  afterEach(() => {
+    delete (window as any).electronAPI;
+    vi.restoreAllMocks();
+  });
+
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+  const KML = `<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><Polygon><outerBoundaryIs><LinearRing>
+    <coordinates>2.35,48.85 2.36,48.85 2.36,48.86 2.35,48.85</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></kml>`;
+
+  function stubFile(result: object) {
+    (window as any).electronAPI = {
+      getPreference: async () => null,
+      setPreference: async () => ({ success: true }),
+      openKmlFile: async () => result,
+    };
+  }
+
+  async function openKml(onReplaceZones: (zones: any[]) => void) {
+    const view = render(editor(idle, false, onReplaceZones));
+    await settle();
+    fireEvent.click(view.getByText('Ouvrir un KML'));
+    await settle();
+    return view;
+  }
+
+  it('replaces the zones with the polygons of the file, once the user confirms', async () => {
+    stubFile({ success: true, content: KML, fileName: 'secteur.kml' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onReplaceZones = vi.fn();
+    const { getByText } = await openKml(onReplaceZones);
+    expect(confirm).toHaveBeenCalled();
+    expect(onReplaceZones).toHaveBeenCalledTimes(1);
+    expect(onReplaceZones.mock.calls[0][0][0].coordinates).toEqual([[48.85, 2.35], [48.85, 2.36], [48.86, 2.36]]);
+    expect(getByText(/1 zone importée depuis secteur\.kml/)).toBeTruthy();
+  });
+
+  it('keeps the current zones when the user declines', async () => {
+    stubFile({ success: true, content: KML, fileName: 'secteur.kml' });
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const onReplaceZones = vi.fn();
+    await openKml(onReplaceZones);
+    expect(onReplaceZones).not.toHaveBeenCalled();
+  });
+
+  it('keeps the current zones and says why when the file is rejected', async () => {
+    stubFile({ success: true, content: '<kml xmlns="http://www.opengis.net/kml/2.2"/>', fileName: 'vide.kml' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onReplaceZones = vi.fn();
+    const { getByText } = await openKml(onReplaceZones);
+    expect(onReplaceZones).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(getByText(/Erreur.*vide\.kml.*Aucun polygone/)).toBeTruthy();
+  });
+
+  it('does nothing when the dialog is cancelled', async () => {
+    stubFile({ success: false });
+    const onReplaceZones = vi.fn();
+    await openKml(onReplaceZones);
+    expect(onReplaceZones).not.toHaveBeenCalled();
+  });
+});
+
+describe('MapEditor outline simplification', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+
+  it('drops the points of the selected zone that the eye cannot tell from its outline', async () => {
+    // The zone of the other tests, with 20 points along its south side, one micro-degree off the line
+    const south = Array.from({ length: 20 }, (_, i) => [48.855 + (i % 2) * 1e-6, 2.356 - (i + 1) * 0.0003 * 0.95]);
+    const detailed = { ...zone, coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], ...south, [48.855, 2.350]] };
+    const onUpdateZone = vi.fn();
+    const { getByText } = render(editor(idle, false, noop, { ...multiZoneState, zones: [detailed] }, onUpdateZone));
+    await settle();
+    fireEvent.click(getByText('Simplifier le contour'));
+    expect(onUpdateZone).toHaveBeenCalledWith('z1', expect.objectContaining({
+      coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], [48.855, 2.350]],
+    }));
+    expect(getByText(/24 → 4 points/)).toBeTruthy();
+  });
+});
+
+describe('MapEditor undo of the outline simplification', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+  const south = Array.from({ length: 20 }, (_, i) => [48.855 + (i % 2) * 1e-6, 2.356 - (i + 1) * 0.0003 * 0.95]);
+  const detailed = { ...zone, coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], ...south, [48.855, 2.350]] };
+
+  // The zone state of App: updates are applied, and the test can edit the zone itself
+  let editZone: (coordinates: number[][]) => void = noop;
+  function Harness() {
+    const [state, setState] = React.useState<MultiZoneState>({ ...multiZoneState, zones: [detailed] });
+    const update = (zoneId: string, updates: any) =>
+      setState(prev => ({ ...prev, zones: prev.zones.map(z => (z.id === zoneId ? { ...z, ...updates } : z)) }));
+    editZone = coordinates => update('z1', { coordinates });
+    return editor(idle, false, noop, state, update);
+  }
+
+  it('gives back the points the simplification dropped', async () => {
+    const { getByText, queryByText } = render(<Harness />);
+    await settle();
+    expect(queryByText('Annuler la simplification')).toBeNull();
+    fireEvent.click(getByText('Simplifier le contour'));
+    await settle();
+    fireEvent.click(getByText('Annuler la simplification'));
+    await settle();
+    expect(getByText(/24 points rétablis/)).toBeTruthy();
+    expect(queryByText('Annuler la simplification')).toBeNull();
+    // Simplifying again proves the 24 points are back
+    fireEvent.click(getByText('Simplifier le contour'));
+    expect(getByText(/24 → 4 points/)).toBeTruthy();
+  });
+
+  it('is no longer offered once the zone is edited, which the undo would revert', async () => {
+    const { getByText, queryByText } = render(<Harness />);
+    await settle();
+    fireEvent.click(getByText('Simplifier le contour'));
+    await settle();
+    expect(getByText('Annuler la simplification')).toBeTruthy();
+    act(() => editZone([[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], [48.854, 2.353], [48.855, 2.350]]));
+    await settle();
+    expect(queryByText('Annuler la simplification')).toBeNull();
   });
 });

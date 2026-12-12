@@ -83,6 +83,56 @@ export function catmullRomSpline(points: L.LatLng[], numPointsPerSegment: number
   return result;
 }
 
+type XY = { x: number; y: number };
+
+// Distance from p to the segment ab
+function segmentDistance(p: XY, a: XY, b: XY): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const lengthSq = dx * dx + dy * dy;
+  const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+/**
+ * Indices, in order, of the points of a closed ring (without its closing point) that
+ * Douglas-Peucker keeps at the tolerance; a triangle at least
+ */
+export function simplifyRingIndices(points: XY[], tolerance: number): number[] {
+  const n = points.length;
+  if (n <= 3) return points.map((_, i) => i);
+
+  // The point farthest from the first splits the ring into two open chains
+  let far = 1;
+  for (let i = 2; i < n; i++) {
+    if (Math.hypot(points[i].x - points[0].x, points[i].y - points[0].y) > Math.hypot(points[far].x - points[0].x, points[far].y - points[0].y)) far = i;
+  }
+  const kept = new Set([0, far]);
+  // Explicit stack: a recursion as deep as the ring could overflow on large files
+  const chains: [number, number][] = [[0, far], [far, n]];
+  while (chains.length > 0) {
+    const [from, to] = chains.pop()!;
+    let [farthest, distance] = [-1, -1];
+    for (let i = from + 1; i < to; i++) {
+      const d = segmentDistance(points[i], points[from], points[to % n]);
+      if (d > distance) [farthest, distance] = [i, d];
+    }
+    if (distance > tolerance) {
+      kept.add(farthest);
+      chains.push([from, farthest], [farthest, to]);
+    }
+  }
+
+  if (kept.size < 3) {
+    let [third, distance] = [-1, -1];
+    for (let i = 1; i < n; i++) {
+      const d = i === far ? -1 : segmentDistance(points[i], points[0], points[far]);
+      if (d > distance) [third, distance] = [i, d];
+    }
+    kept.add(third);
+  }
+  return Array.from(kept).sort((a, b) => a - b);
+}
+
 /**
  * Ray-casting algorithm for point-in-polygon test
  * @param point - Point with lat/lon coordinates
