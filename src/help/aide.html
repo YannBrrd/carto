@@ -42,6 +42,7 @@
         <li><a href="#menus">Menus</a></li>
         <li><a href="#raccourcis">Raccourcis clavier</a></li>
         <li><a href="#problemes">En cas de problème</a></li>
+        <li><a href="#nouveautes">Nouveautés</a></li>
       </ol>
     </nav>
   </header>
@@ -195,6 +196,7 @@
       <h3>Aide</h3>
       <ul>
         <li><span class="menu">Aide de Carto</span> : cette page (<kbd>F1</kbd>, <kbd>Cmd+?</kbd> sur macOS).</li>
+        <li><span class="menu">Nouveautés</span> : ce qui a changé dans chaque version (<a href="#nouveautes">plus bas</a>).</li>
         <li><span class="menu">Vérifier les mises à jour…</span> : cherche une nouvelle version et propose de la télécharger.</li>
         <li><span class="menu">À propos de Carto</span> : version et licence.</li>
       </ul>
@@ -234,6 +236,35 @@
         <dt>Un export est trop lourd</dt>
         <dd>Activez <span class="menu">Taille max export</span>, ou réduisez le cadre d’export.</dd>
       </dl>
+    </section>
+
+    <section id="nouveautes">
+      <h2>Nouveautés</h2>
+      <p>Quand une nouvelle version est disponible, le bandeau de mise à jour propose aussi ses <span class="menu">Nouveautés</span> avant de la télécharger.</p>
+
+      <h3>Version 2.3</h3>
+      <ul>
+        <li><strong>Menus</strong> : toutes les commandes sont dans les menus <span class="menu">Fichier</span>, <span class="menu">Zones</span>, <span class="menu">Style</span>, <span class="menu">Affichage</span> et <span class="menu">Aide</span>, avec des raccourcis (<kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>F1</kbd>). Les panneaux ne gardent que ce qui sert en continu : liste des styles, recherche, nouvelle zone, recoloration et réglages d’export.</li>
+        <li><strong>Aide</strong> : cette page, disponible hors ligne.</li>
+        <li><strong>Ouvrir un KML</strong> : les polygones d’un fichier KML remplacent les zones.</li>
+        <li><strong>Simplifier le contour</strong> d’une zone, et annuler la dernière simplification.</li>
+        <li><kbd>Échap</kbd> annule la zone en cours de dessin.</li>
+        <li>Sur macOS, menu de l’application standard (<span class="menu">Carto</span>) et menu <span class="menu">Fenêtre</span>.</li>
+      </ul>
+
+      <h3>Version 2.2</h3>
+      <ul>
+        <li><strong>Export par lot</strong> d’un dossier de KML de territoires, depuis l’application ou en ligne de commande, avec un rapport.</li>
+        <li>Données du lot gardées 30 jours en cache, ou lues dans un extrait OpenStreetMap <code>.osm.pbf</code>.</li>
+        <li>Corrections de l’éditeur de règles, des recolorations, des préférences et de l’export PNG (plus rapide).</li>
+      </ul>
+
+      <h3>Version 2.1</h3>
+      <ul>
+        <li><strong>Joindre le KML des zones</strong> à un export de carte, avec le même nom.</li>
+        <li>Le fichier du mode hors-ligne est rechargé au démarrage ; seuls les éléments de la vue sont dessinés.</li>
+        <li>Corrections : fichiers <code>.mrules</code> indentés par des espaces, curseurs de l’éditeur de style, images non encodées refusées.</li>
+      </ul>
     </section>
   </main>
 

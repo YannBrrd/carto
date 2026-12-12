@@ -193,6 +193,7 @@ export interface OfflineModeState {
 export interface UpdateInfo {
   version: string;
   releaseDate?: string;
+  // Plain text, one line per paragraph or list item (releaseNotesText)
   releaseNotes?: string;
 }
 

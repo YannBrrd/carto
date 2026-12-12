@@ -327,6 +327,7 @@ const App: React.FC = () => {
 
   // Update notification state
   const [updateAvailable, setUpdateAvailable] = useState<UpdateInfo | null>(null);
+  const [showReleaseNotes, setShowReleaseNotes] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [updateDownloaded, setUpdateDownloaded] = useState(false);
@@ -534,6 +535,13 @@ const App: React.FC = () => {
     }
   };
 
+  // Notes of the release to install, as plain text (converted in the main process)
+  const releaseNotesButton = updateAvailable?.releaseNotes ? (
+    <button className="update-btn notes" onClick={() => setShowReleaseNotes(!showReleaseNotes)} aria-expanded={showReleaseNotes}>
+      {showReleaseNotes ? 'Masquer les nouveautés' : 'Nouveautés'}
+    </button>
+  ) : null;
+
   return (
     <div className="app">
       {/* Update notification banner */}
@@ -553,6 +561,7 @@ const App: React.FC = () => {
                 <button className="update-btn install" onClick={handleInstallUpdate}>
                   Redémarrer et installer
                 </button>
+                {releaseNotesButton}
               </>
             ) : isDownloading ? (
               <>
@@ -567,9 +576,13 @@ const App: React.FC = () => {
                 <button className="update-btn download" onClick={handleDownloadUpdate}>
                   Télécharger
                 </button>
+                {releaseNotesButton}
               </>
             )}
           </div>
+          {showReleaseNotes && updateAvailable.releaseNotes && (
+            <div className="update-release-notes">{updateAvailable.releaseNotes}</div>
+          )}
           {!isDownloading && !updateDownloaded && (
             <button className="update-btn dismiss" onClick={handleDismissUpdate}>
               ✕

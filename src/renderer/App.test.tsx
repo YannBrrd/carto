@@ -23,9 +23,10 @@ afterEach(() => {
 
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
 
-function stubElectron() {
+function stubElectron(update?: { version: string; releaseNotes?: string }) {
   const listeners = new Set<(action: string) => void>();
   const noUnsubscribe = () => () => {};
+  const onUpdateAvailable = (callback: (info: object) => void) => { if (update) setTimeout(() => callback(update)); return () => {}; };
   const openOsmFile = vi.fn(async () => ({ success: false }));
   const setMenuState = vi.fn();
   (window as any).electronAPI = {
@@ -33,7 +34,7 @@ function stubElectron() {
     setPreference: async () => ({ success: true }),
     setMenuState,
     onMenuAction: (callback: (action: string) => void) => { listeners.add(callback); return () => listeners.delete(callback); },
-    onUpdateAvailable: noUnsubscribe, onUpdateNotAvailable: noUnsubscribe, onUpdateDownloadProgress: noUnsubscribe,
+    onUpdateAvailable, onUpdateNotAvailable: noUnsubscribe, onUpdateDownloadProgress: noUnsubscribe,
     onUpdateDownloaded: noUnsubscribe, onUpdateError: noUnsubscribe,
     openOsmFile,
   };
@@ -91,5 +92,27 @@ describe('App menu commands', () => {
     expect(queryByText('Supprimer le style')).toBeNull();
     menu.send('save-style-as');
     expect(await findByText('Enregistrer le style')).toBeTruthy();
+  });
+});
+
+describe('App update banner', () => {
+  it('shows the notes of the new version on request', async () => {
+    stubElectron({ version: '9.0.0', releaseNotes: 'Nouveautés\n• Menu Aide' });
+    const { findByText, getByText, queryByText } = render(<App />);
+    await settle();
+    expect(await findByText('Nouvelle version disponible : 9.0.0')).toBeTruthy();
+    expect(queryByText(/Menu Aide/)).toBeNull();
+    act(() => getByText('Nouveautés').click());
+    expect(getByText(/Menu Aide/)).toBeTruthy();
+    act(() => getByText('Masquer les nouveautés').click());
+    expect(queryByText(/Menu Aide/)).toBeNull();
+  });
+
+  it('offers no notes when the release has none', async () => {
+    stubElectron({ version: '9.0.0', releaseNotes: '' });
+    const { findByText, queryByText } = render(<App />);
+    await settle();
+    expect(await findByText('Nouvelle version disponible : 9.0.0')).toBeTruthy();
+    expect(queryByText('Nouveautés')).toBeNull();
   });
 });

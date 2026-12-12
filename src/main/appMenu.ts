@@ -10,7 +10,7 @@ export interface MenuDeps {
   isPackaged: boolean;
   platform: NodeJS.Platform;
   send: (action: MenuAction) => void;
-  openHelp: () => void;
+  openHelp: (section?: string) => void;
   checkForUpdates: () => void;
   showAbout: () => void;
 }
@@ -130,7 +130,8 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
       // macOS adds its search field to the menu with this role
       role: mac ? 'help' : undefined,
       submenu: [
-        { label: 'Aide de Carto', accelerator: mac ? 'Cmd+?' : 'F1', click: deps.openHelp },
+        { label: 'Aide de Carto', accelerator: mac ? 'Cmd+?' : 'F1', click: () => deps.openHelp() },
+        { label: 'Nouveautés', click: () => deps.openHelp('nouveautes') },
         ...(mac ? [] : [separator, updates, about]),
       ],
     },

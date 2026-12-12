@@ -86,6 +86,16 @@ describe('buildMenuTemplate', () => {
   });
 });
 
+describe('buildMenuTemplate help', () => {
+  it('opens the help, and its news section', () => {
+    const openHelp = vi.fn();
+    const template = buildMenuTemplate(state(), deps({ openHelp }));
+    click(find(template, 'Aide de Carto'));
+    click(find(template, 'Nouveautés'));
+    expect(openHelp.mock.calls).toEqual([[], ['nouveautes']]);
+  });
+});
+
 describe('buildMenuTemplate options', () => {
   it('ticks the display options and the offline mode from the state', () => {
     const template = buildMenuTemplate(state({ offlineMode: true, showPOI: false, showCompass: true }), deps());
@@ -149,7 +159,7 @@ describe('buildMenuTemplate on macOS', () => {
     const [, file, , , , , , help] = mac();
     expect(labels(file)).not.toContain('Quitter');
     expect(labels(file)[labels(file).length - 1]).not.toBe('separator');
-    expect(labels(help)).toEqual(['Aide de Carto']);
+    expect(labels(help)).toEqual(['Aide de Carto', 'Nouveautés']);
     expect(help.role).toBe('help');
   });
 

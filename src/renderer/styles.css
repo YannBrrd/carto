@@ -77,6 +77,29 @@ body {
   background: #16a34a;
 }
 
+.update-btn.notes {
+  background: transparent;
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.update-btn.notes:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.update-release-notes {
+  max-width: 700px;
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 10px auto 0;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
 .update-btn.dismiss {
   background: rgba(255, 255, 255, 0.2);
   color: white;
@@ -85,8 +108,8 @@ body {
   font-weight: bold;
   position: absolute;
   right: 15px;
-  top: 50%;
-  transform: translateY(-50%);
+  /* At the height of the first line, also when the notes are open */
+  top: 8px;
 }
 
 .update-btn.dismiss:hover {

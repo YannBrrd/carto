@@ -11,6 +11,7 @@ import { writeCompanionFile } from './companionFile';
 import { decodeDataUrl } from './dataUrl';
 import { readOsmFile, readKmlFile } from './osmFile';
 import { buildMenuTemplate } from './appMenu';
+import { releaseNotesText } from './releaseNotes';
 import { INITIAL_MENU_STATE, MenuState, parseMenuState } from './menuActions';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
 import { parseCliArgs } from './cliArgs';
@@ -37,7 +38,7 @@ function setupAutoUpdater() {
     mainWindow?.webContents.send('update-available', {
       version: info.version,
       releaseDate: info.releaseDate,
-      releaseNotes: info.releaseNotes
+      releaseNotes: releaseNotesText(info.releaseNotes),
     });
   });
 
@@ -235,9 +236,14 @@ function showAbout() {
 
 let helpWindow: BrowserWindow | null = null;
 
-// The help page, shipped with the application: offline and always that of the installed version
-function openHelp() {
+const HELP_PAGE = path.join(__dirname, '../../src/help/aide.html');
+
+// The help page, shipped with the application: offline and always that of the installed version.
+// section: id of the part to show (nouveautes)
+function openHelp(section?: string) {
+  const target = section ? { hash: section } : undefined;
   if (helpWindow) {
+    if (target) helpWindow.loadFile(HELP_PAGE, target);
     helpWindow.focus();
     return;
   }
@@ -262,7 +268,7 @@ function openHelp() {
     event.preventDefault();
     openExternally(event.url);
   });
-  helpWindow.loadFile(path.join(__dirname, '../../src/help/aide.html'));
+  helpWindow.loadFile(HELP_PAGE, target);
   helpWindow.on('closed', () => {
     helpWindow = null;
   });
