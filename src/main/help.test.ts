@@ -12,7 +12,7 @@ const text = (doc.body.textContent ?? '').replace(/\s+/g, ' ');
 const items = (template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] =>
   template.flatMap(item => [item, ...items((item.submenu as MenuItemConstructorOptions[] | undefined) ?? [])]);
 const menu = items(buildMenuTemplate(INITIAL_MENU_STATE, {
-  isPackaged: true, send: () => {}, openHelp: () => {}, checkForUpdates: () => {}, showAbout: () => {},
+  isPackaged: true, platform: 'linux', send: () => {}, openHelp: () => {}, checkForUpdates: () => {}, showAbout: () => {},
 }));
 
 describe('help page', () => {
@@ -36,6 +36,10 @@ describe('help page', () => {
     for (const item of menu.filter(candidate => candidate.accelerator)) {
       expect(text, item.accelerator as string).toContain((item.accelerator as string).replace('CmdOrCtrl', 'Ctrl'));
     }
+  });
+
+  it('documents the application menu and the help shortcut of macOS', () => {
+    for (const label of ['Masquer Carto', 'Quitter Carto', 'Cmd+?']) expect(text, label).toContain(label);
   });
 
   it('loads nothing from the network: the help works offline', () => {

@@ -273,6 +273,7 @@ let menuState: MenuState = INITIAL_MENU_STATE;
 function createMenu() {
   const template = buildMenuTemplate(menuState, {
     isPackaged: app.isPackaged,
+    platform: process.platform,
     send: (action) => mainWindow?.webContents.send('menu-action', action),
     openHelp,
     checkForUpdates: () => { checkForUpdatesFromMenu(); },

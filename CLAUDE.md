@@ -56,7 +56,7 @@ Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsc
 - Preload script (`preload.ts`) creates the `window.electronAPI` bridge
 - Renderer calls e.g. `window.electronAPI.saveSvg()` for file operations
 - Window interface extended in `types.ts`
-- Application menu (`appMenu.ts`, `buildMenuTemplate`): renderer commands go to the renderer (`menu-action`, `MENU_ACTIONS` in `menuActions.ts`, shared by both processes), which sends back what can be done (`menu-state`, checked with `parseMenuState`) so the menu greys out the rest; `MapEditor` and `App` handle their commands with `useMenuActions` (`useAppMenu.ts`). Help, updates and about stay in the main process. Page reload and developer tools are in the menu in development only (a reload loses the zones)
+- Application menu (`appMenu.ts`, `buildMenuTemplate`): renderer commands go to the renderer (`menu-action`, `MENU_ACTIONS` in `menuActions.ts`, shared by both processes), which sends back what can be done (`menu-state`, checked with `parseMenuState`) so the menu greys out the rest; `MapEditor` and `App` handle their commands with `useMenuActions` (`useAppMenu.ts`). Help, updates and about stay in the main process. Page reload and developer tools are in the menu in development only (a reload loses the zones). On macOS (`platform: 'darwin'`): application menu first (about, updates, services, hide, quit), a Fenêtre menu, the Aide menu has the help role and Cmd+? instead of F1
 - Help (`src/help/aide.html`, F1): one French HTML page shipped with the application, opened in its own window, no network. `help.test.ts` fails when a menu command or shortcut is not documented in it
 
 ## Rendering Parity (WYSIWYG)

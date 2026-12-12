@@ -4,7 +4,7 @@ import { buildMenuTemplate, MenuDeps } from './appMenu';
 import { INITIAL_MENU_STATE, MENU_ACTIONS, MenuState, parseMenuState } from './menuActions';
 
 const deps = (overrides: Partial<MenuDeps> = {}): MenuDeps => ({
-  isPackaged: true, send: vi.fn(), openHelp: vi.fn(), checkForUpdates: vi.fn(), showAbout: vi.fn(), ...overrides,
+  isPackaged: true, platform: 'linux', send: vi.fn(), openHelp: vi.fn(), checkForUpdates: vi.fn(), showAbout: vi.fn(), ...overrides,
 });
 
 const items = (template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] =>
@@ -96,5 +96,58 @@ describe('parseMenuState', () => {
     expect(parseMenuState('hasZones')).toBeNull();
     expect(parseMenuState({ ...state(), busy: 'yes' })).toBeNull();
     expect(parseMenuState({ hasZones: true })).toBeNull();
+  });
+});
+
+describe('buildMenuTemplate on macOS', () => {
+  const mac = (overrides: Partial<MenuDeps> = {}) => buildMenuTemplate(state(), deps({ platform: 'darwin', ...overrides }));
+  const labels = (menu: MenuItemConstructorOptions | undefined) =>
+    ((menu?.submenu as MenuItemConstructorOptions[]) ?? []).map(item => item.label ?? item.type);
+
+  it('starts with the application menu, and has a window menu before the help', () => {
+    expect(mac().map(menu => menu.label)).toEqual(['Carto', 'Fichier', 'Édition', 'Zones', 'Style', 'Affichage', 'Fenêtre', 'Aide']);
+  });
+
+  it('puts about, updates, services, hiding and quitting in the application menu', () => {
+    const appMenu = mac()[0];
+    expect(labels(appMenu)).toEqual([
+      'À propos de Carto', 'separator', 'Vérifier les mises à jour…', 'separator', 'Services', 'separator',
+      'Masquer Carto', 'Masquer les autres', 'Tout afficher', 'separator', 'Quitter Carto',
+    ]);
+    const roles = items([appMenu]).map(item => item.role).filter(Boolean);
+    expect(roles).toEqual(['services', 'hide', 'hideOthers', 'unhide', 'quit']);
+  });
+
+  it('runs about and updates in the main process', () => {
+    const d = deps({ platform: 'darwin' });
+    const template = buildMenuTemplate(state(), d);
+    click(find(template, 'À propos de Carto'));
+    click(find(template, 'Vérifier les mises à jour…'));
+    expect(d.showAbout).toHaveBeenCalled();
+    expect(d.checkForUpdates).toHaveBeenCalled();
+  });
+
+  it('leaves quitting, about and updates out of the other menus', () => {
+    const [, file, , , , , , help] = mac();
+    expect(labels(file)).not.toContain('Quitter');
+    expect(labels(file)[labels(file).length - 1]).not.toBe('separator');
+    expect(labels(help)).toEqual(['Aide de Carto']);
+    expect(help.role).toBe('help');
+  });
+
+  it('has the standard window commands', () => {
+    const windowMenu = mac()[6];
+    expect(windowMenu.role).toBe('windowMenu');
+    expect(items([windowMenu]).map(item => item.role).filter(Boolean)).toEqual(['windowMenu', 'minimize', 'zoom', 'front']);
+  });
+
+  it('opens the help with Cmd+?', () => {
+    expect(find(mac(), 'Aide de Carto').accelerator).toBe('Cmd+?');
+  });
+
+  it('keeps the other platforms as they are', () => {
+    const template = buildMenuTemplate(state(), deps({ platform: 'win32' }));
+    expect(template.map(menu => menu.label)).toEqual(['Fichier', 'Édition', 'Zones', 'Style', 'Affichage', 'Aide']);
+    expect(find(template, 'Aide de Carto').accelerator).toBe('F1');
   });
 });

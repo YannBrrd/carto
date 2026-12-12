@@ -8,6 +8,7 @@ import { MenuAction, MenuState } from './menuActions';
 
 export interface MenuDeps {
   isPackaged: boolean;
+  platform: NodeJS.Platform;
   send: (action: MenuAction) => void;
   openHelp: () => void;
   checkForUpdates: () => void;
@@ -19,8 +20,25 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
     ({ label, accelerator, enabled, click: () => deps.send(action) });
   const canExport = state.hasZones && !state.busy;
   const canEditZone = state.hasActiveZone && !state.busy;
+  const mac = deps.platform === 'darwin';
+  const separator: MenuItemConstructorOptions = { type: 'separator' };
+  const about: MenuItemConstructorOptions = { label: 'À propos de Carto', click: deps.showAbout };
+  const updates: MenuItemConstructorOptions = { label: 'Vérifier les mises à jour…', click: deps.checkForUpdates };
 
   return [
+    // macOS: the menu named after the application comes first and holds about, updates and quit
+    ...(mac ? [{
+      label: 'Carto',
+      submenu: [
+        about, separator, updates, separator,
+        { role: 'services', label: 'Services' }, separator,
+        { role: 'hide', label: 'Masquer Carto' },
+        { role: 'hideOthers', label: 'Masquer les autres' },
+        { role: 'unhide', label: 'Tout afficher' },
+        separator,
+        { role: 'quit', label: 'Quitter Carto' },
+      ],
+    } as MenuItemConstructorOptions] : []),
     {
       label: 'Fichier',
       submenu: [
@@ -38,8 +56,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
           ],
         },
         command('Export par lot…', 'batch-export', !state.busy),
-        { type: 'separator' },
-        { role: 'quit', label: 'Quitter' },
+        ...(mac ? [] : [separator, { role: 'quit', label: 'Quitter' } as MenuItemConstructorOptions]),
       ],
     },
     {
@@ -88,13 +105,23 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
         { role: 'togglefullscreen', label: 'Plein écran' },
       ],
     },
+    ...(mac ? [{
+      label: 'Fenêtre',
+      role: 'windowMenu',
+      submenu: [
+        { role: 'minimize', label: 'Réduire' },
+        { role: 'zoom', label: 'Zoom' },
+        separator,
+        { role: 'front', label: 'Tout ramener au premier plan' },
+      ],
+    } as MenuItemConstructorOptions] : []),
     {
       label: 'Aide',
+      // macOS adds its search field to the menu with this role
+      role: mac ? 'help' : undefined,
       submenu: [
-        { label: 'Aide de Carto', accelerator: 'F1', click: deps.openHelp },
-        { type: 'separator' },
-        { label: 'Vérifier les mises à jour…', click: deps.checkForUpdates },
-        { label: 'À propos de Carto', click: deps.showAbout },
+        { label: 'Aide de Carto', accelerator: mac ? 'Cmd+?' : 'F1', click: deps.openHelp },
+        ...(mac ? [] : [separator, updates, about]),
       ],
     },
   ];
