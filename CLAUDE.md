@@ -117,7 +117,7 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/renderer/utils/roadWeights.ts` | Road levels, widths and draw order |
 | `src/renderer/utils/lineStyles.ts` | Line styles (`solid`, `dot`, `dash`, `dashlong`, `dashdot`, `dashdotdot`, `none`) |
 | `src/renderer/utils/colors.ts` | Color normalization and style sanitization |
-| `src/renderer/utils/geometry.ts` | Node map, multipolygon ring assembly, point in polygon, casing color derivation |
+| `src/renderer/utils/geometry.ts` | Node map, multipolygon ring assembly, point in polygon, casing color derivation, zone outline simplification (`simplifyRingIndices`: Douglas-Peucker on a closed ring, a triangle at least; the editor runs it in screen pixels, 2 px at the current zoom) |
 | `src/renderer/utils/zoneUtils.ts` | Zone ids, context bounds, union of zones |
 | `src/renderer/presets/defaultPresets.ts` | Built-in presets: Maps (Google Maps palette) and OpenStreetMap |
 | `src/renderer/presets/migrateStyle.ts` | Brings saved custom presets up to date |

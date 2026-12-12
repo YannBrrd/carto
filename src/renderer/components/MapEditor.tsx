@@ -227,6 +227,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
     editablePointsRef,
     activeZoneIdRef,
     applyRoundingToSelected,
+    simplifyActiveZone,
     setFinalPolygonRef,
     setEditableMarkers,
     setSelectedMarkerIndices,
@@ -877,6 +878,13 @@ const MapEditor: React.FC<MapEditorProps> = ({
                 <div style={{ fontSize: '11px', color: '#666', marginTop: '4px' }}>
                   Ctrl+clic pour sélectionner des points consécutifs
                 </div>
+                <button
+                  onClick={simplifyActiveZone}
+                  title="Retire les points qui s'écartent du contour de moins de 2 pixels au zoom actuel"
+                  style={{ width: '100%', marginTop: '8px' }}
+                >
+                  Simplifier le contour
+                </button>
               </div>
             )}
 

@@ -30,12 +30,13 @@ const zone = {
 const multiZoneState: MultiZoneState = { zones: [zone], activeZoneId: 'z1', contextBounds: null, contextBoundsLocked: false };
 const noop = () => {};
 
-function editor(colorEditMode: ColorEditMode, isPreviewMode = false, onReplaceZones: (zones: any[]) => void = noop) {
+function editor(colorEditMode: ColorEditMode, isPreviewMode = false, onReplaceZones: (zones: any[]) => void = noop,
+  state: MultiZoneState = multiZoneState, onUpdateZone: (zoneId: string, updates: any) => void = noop) {
   return (
     <MapEditor
-      renderStyle={MAPS_STYLE} previewStyle={MAPS_STYLE} isPreviewMode={isPreviewMode} multiZoneState={multiZoneState}
+      renderStyle={MAPS_STYLE} previewStyle={MAPS_STYLE} isPreviewMode={isPreviewMode} multiZoneState={state}
       onReplaceZones={onReplaceZones}
-      onAddZone={noop} onUpdateZone={noop} onDeleteZone={noop} onSetActiveZone={noop} onUpdateContextBounds={noop}
+      onAddZone={noop} onUpdateZone={onUpdateZone} onDeleteZone={noop} onSetActiveZone={noop} onUpdateContextBounds={noop}
       onClearAllZones={noop} colorOverrides={{ overrides: {} }} colorEditMode={colorEditMode} onApplyColorOverride={noop}
     />
   );
@@ -182,5 +183,23 @@ describe('MapEditor KML import', () => {
     const onReplaceZones = vi.fn();
     await openKml(onReplaceZones);
     expect(onReplaceZones).not.toHaveBeenCalled();
+  });
+});
+
+describe('MapEditor outline simplification', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+
+  it('drops the points of the selected zone that the eye cannot tell from its outline', async () => {
+    // The zone of the other tests, with 20 points along its south side, one micro-degree off the line
+    const south = Array.from({ length: 20 }, (_, i) => [48.855 + (i % 2) * 1e-6, 2.356 - (i + 1) * 0.0003 * 0.95]);
+    const detailed = { ...zone, coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], ...south, [48.855, 2.350]] };
+    const onUpdateZone = vi.fn();
+    const { getByText } = render(editor(idle, false, noop, { ...multiZoneState, zones: [detailed] }, onUpdateZone));
+    await settle();
+    fireEvent.click(getByText('Simplifier le contour'));
+    expect(onUpdateZone).toHaveBeenCalledWith('z1', expect.objectContaining({
+      coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], [48.855, 2.350]],
+    }));
+    expect(getByText(/24 → 4 points/)).toBeTruthy();
   });
 });

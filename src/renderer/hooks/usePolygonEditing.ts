@@ -1,15 +1,17 @@
 /**
- * Hook for zone polygon editing functionality (markers, add/delete points, rounding)
+ * Hook for zone polygon editing functionality (markers, add/delete points, rounding, simplification)
  */
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import L from 'leaflet';
 import { Zone } from '../types';
-import { catmullRomSpline } from '../utils/geometry';
+import { catmullRomSpline, simplifyRingIndices } from '../utils/geometry';
 
 // Constants for click detection thresholds (in pixels)
 const MARKER_CLICK_THRESHOLD_PX = 20;
 const SEGMENT_CLICK_THRESHOLD_PX = 15;
+// Points closer than this to the simplified outline, on screen at the current zoom, are dropped
+const SIMPLIFY_TOLERANCE_PX = 2;
 
 export interface UsePolygonEditingReturn {
   editableMarkers: L.Marker[];
@@ -19,6 +21,7 @@ export interface UsePolygonEditingReturn {
   editablePointsRef: React.MutableRefObject<L.LatLng[]>;
   activeZoneIdRef: React.MutableRefObject<string | null>;
   applyRoundingToSelected: () => void;
+  simplifyActiveZone: () => void;
   setFinalPolygonRef: (polygon: L.Polygon | null) => void;
   setEditableMarkers: (markers: L.Marker[]) => void;
   setSelectedMarkerIndices: (indices: Set<number>) => void;
@@ -388,6 +391,29 @@ export function usePolygonEditing(
     }
   }, [map, activeZoneId, zones, isDrawing, createEditableMarker, cleanupMarker]);
 
+  // New points of the active zone: polygon, markers and zone state
+  const replaceActivePoints = useCallback((newPoints: L.LatLng[]) => {
+    if (!map || !finalPolygonRef) return;
+    finalPolygonRef.setLatLngs(newPoints);
+    editablePointsRef.current = newPoints;
+
+    // Clean up markers properly (remove listeners + nullify properties)
+    editableMarkersRef.current.forEach(m => cleanupMarker(m, map));
+
+    const currentZoneId = activeZoneIdRef.current;
+    const newMarkers: L.Marker[] = [];
+    newPoints.forEach((point, index) => {
+      const marker = createEditableMarker(point, index, newPoints, finalPolygonRef, false, currentZoneId || undefined);
+      marker.addTo(map);
+      newMarkers.push(marker);
+    });
+    editableMarkersRef.current = newMarkers;
+    setEditableMarkers(newMarkers);
+    setSelectedMarkerIndices(new Set());
+
+    updateZoneFromPoints(newPoints, finalPolygonRef, currentZoneId || undefined);
+  }, [map, finalPolygonRef, createEditableMarker, updateZoneFromPoints, cleanupMarker]);
+
   // Apply curve to selected points
   const applyRoundingToSelected = useCallback(() => {
     if (!map || !finalPolygonRef || selectedMarkerIndices.size < 2) {
@@ -472,26 +498,22 @@ export function usePolygonEditing(
       }
     }
 
-    finalPolygonRef.setLatLngs(newPoints);
-    editablePointsRef.current = newPoints;
-
-    // Clean up markers properly (remove listeners + nullify properties)
-    editableMarkersRef.current.forEach(m => cleanupMarker(m, map));
-
-    const currentZoneId = activeZoneIdRef.current;
-    const newMarkers: L.Marker[] = [];
-    newPoints.forEach((point, index) => {
-      const marker = createEditableMarker(point, index, newPoints, finalPolygonRef, false, currentZoneId || undefined);
-      marker.addTo(map);
-      newMarkers.push(marker);
-    });
-    editableMarkersRef.current = newMarkers;
-    setEditableMarkers(newMarkers);
-    setSelectedMarkerIndices(new Set());
-
-    updateZoneFromPoints(newPoints, finalPolygonRef, currentZoneId || undefined);
+    replaceActivePoints(newPoints);
     setStatusMessage(`Arrondi appliqué (${curvedPoints.length} points générés).`);
-  }, [map, finalPolygonRef, selectedMarkerIndices, createEditableMarker, updateZoneFromPoints, setStatusMessage, cleanupMarker]);
+  }, [map, finalPolygonRef, selectedMarkerIndices, replaceActivePoints, setStatusMessage]);
+
+  // Drop the points of the active zone that cannot be told from its outline at the current zoom
+  const simplifyActiveZone = useCallback(() => {
+    if (!map || !finalPolygonRef) return;
+    const points = editablePointsRef.current;
+    const kept = simplifyRingIndices(points.map(point => map.latLngToContainerPoint(point)), SIMPLIFY_TOLERANCE_PX);
+    if (kept.length === points.length) {
+      setStatusMessage(`Contour déjà simple à ce zoom (${points.length} points). Dézoomez pour simplifier davantage.`);
+      return;
+    }
+    replaceActivePoints(kept.map(index => points[index]));
+    setStatusMessage(`Contour simplifié : ${points.length} → ${kept.length} points.`);
+  }, [map, finalPolygonRef, replaceActivePoints, setStatusMessage]);
 
   return {
     editableMarkers,
@@ -501,6 +523,7 @@ export function usePolygonEditing(
     editablePointsRef,
     activeZoneIdRef,
     applyRoundingToSelected,
+    simplifyActiveZone,
     setFinalPolygonRef,
     setEditableMarkers,
     setSelectedMarkerIndices,

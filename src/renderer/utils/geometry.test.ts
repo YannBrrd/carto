@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assembleRings, resolveMultipolygons, buildNodeMap } from './geometry';
+import { assembleRings, resolveMultipolygons, buildNodeMap, simplifyRingIndices } from './geometry';
 
 describe('assembleRings', () => {
   it('keeps a closed way as a ring', () => {
@@ -63,5 +63,44 @@ describe('resolveMultipolygons', () => {
   it('ignores multipolygons whose outer ways are missing', () => {
     const partial = { elements: data.elements.filter(el => el.id !== 10) };
     expect(resolveMultipolygons(partial, buildNodeMap(partial))).toEqual([]);
+  });
+});
+
+describe('simplifyRingIndices', () => {
+  // Square of side 100 with a point every 10 units along each side, slightly off the line
+  const noisySquare = () => {
+    const points: { x: number; y: number }[] = [];
+    for (let i = 0; i < 10; i++) points.push({ x: i * 10, y: i % 2 ? 0.5 : 0 });
+    for (let i = 0; i < 10; i++) points.push({ x: 100, y: i * 10 });
+    for (let i = 0; i < 10; i++) points.push({ x: 100 - i * 10, y: 100 });
+    for (let i = 0; i < 10; i++) points.push({ x: 0, y: 100 - i * 10 });
+    return points;
+  };
+
+  it('keeps the corners and drops the points within the tolerance of the outline', () => {
+    expect(simplifyRingIndices(noisySquare(), 2)).toEqual([0, 10, 20, 30]);
+  });
+
+  it('keeps a point farther than the tolerance', () => {
+    const points = noisySquare();
+    points[5] = { x: 50, y: -5 };
+    expect(simplifyRingIndices(points, 2)).toContain(5);
+  });
+
+  it('keeps at least a triangle, whatever the tolerance', () => {
+    const kept = simplifyRingIndices(noisySquare(), 1000);
+    expect(kept).toHaveLength(3);
+    expect(new Set(kept).size).toBe(3);
+  });
+
+  it('leaves a triangle as it is', () => {
+    expect(simplifyRingIndices([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }], 5)).toEqual([0, 1, 2]);
+  });
+
+  it('handles a ring of many thousands of points without overflowing the stack', () => {
+    const circle = Array.from({ length: 50000 }, (_, i) => ({ x: Math.cos(i / 50000 * 2 * Math.PI) * 1e4, y: Math.sin(i / 50000 * 2 * Math.PI) * 1e4 }));
+    const kept = simplifyRingIndices(circle, 2);
+    expect(kept.length).toBeGreaterThan(3);
+    expect(kept.length).toBeLessThan(1000);
   });
 });
