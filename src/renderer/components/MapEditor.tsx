@@ -228,6 +228,8 @@ const MapEditor: React.FC<MapEditorProps> = ({
     activeZoneIdRef,
     applyRoundingToSelected,
     simplifyActiveZone,
+    canUndoSimplification,
+    undoSimplification,
     setFinalPolygonRef,
     setEditableMarkers,
     setSelectedMarkerIndices,
@@ -885,6 +887,11 @@ const MapEditor: React.FC<MapEditorProps> = ({
                 >
                   Simplifier le contour
                 </button>
+                {canUndoSimplification && (
+                  <button onClick={undoSimplification} style={{ width: '100%', marginTop: '4px' }}>
+                    Annuler la simplification
+                  </button>
+                )}
               </div>
             )}
 

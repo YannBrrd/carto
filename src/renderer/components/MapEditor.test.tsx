@@ -203,3 +203,45 @@ describe('MapEditor outline simplification', () => {
     expect(getByText(/24 → 4 points/)).toBeTruthy();
   });
 });
+
+describe('MapEditor undo of the outline simplification', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+  const south = Array.from({ length: 20 }, (_, i) => [48.855 + (i % 2) * 1e-6, 2.356 - (i + 1) * 0.0003 * 0.95]);
+  const detailed = { ...zone, coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], ...south, [48.855, 2.350]] };
+
+  // The zone state of App: updates are applied, and the test can edit the zone itself
+  let editZone: (coordinates: number[][]) => void = noop;
+  function Harness() {
+    const [state, setState] = React.useState<MultiZoneState>({ ...multiZoneState, zones: [detailed] });
+    const update = (zoneId: string, updates: any) =>
+      setState(prev => ({ ...prev, zones: prev.zones.map(z => (z.id === zoneId ? { ...z, ...updates } : z)) }));
+    editZone = coordinates => update('z1', { coordinates });
+    return editor(idle, false, noop, state, update);
+  }
+
+  it('gives back the points the simplification dropped', async () => {
+    const { getByText, queryByText } = render(<Harness />);
+    await settle();
+    expect(queryByText('Annuler la simplification')).toBeNull();
+    fireEvent.click(getByText('Simplifier le contour'));
+    await settle();
+    fireEvent.click(getByText('Annuler la simplification'));
+    await settle();
+    expect(getByText(/24 points rétablis/)).toBeTruthy();
+    expect(queryByText('Annuler la simplification')).toBeNull();
+    // Simplifying again proves the 24 points are back
+    fireEvent.click(getByText('Simplifier le contour'));
+    expect(getByText(/24 → 4 points/)).toBeTruthy();
+  });
+
+  it('is no longer offered once the zone is edited, which the undo would revert', async () => {
+    const { getByText, queryByText } = render(<Harness />);
+    await settle();
+    fireEvent.click(getByText('Simplifier le contour'));
+    await settle();
+    expect(getByText('Annuler la simplification')).toBeTruthy();
+    act(() => editZone([[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], [48.854, 2.353], [48.855, 2.350]]));
+    await settle();
+    expect(queryByText('Annuler la simplification')).toBeNull();
+  });
+});

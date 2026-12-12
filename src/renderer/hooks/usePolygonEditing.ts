@@ -22,6 +22,8 @@ export interface UsePolygonEditingReturn {
   activeZoneIdRef: React.MutableRefObject<string | null>;
   applyRoundingToSelected: () => void;
   simplifyActiveZone: () => void;
+  canUndoSimplification: boolean;
+  undoSimplification: () => void;
   setFinalPolygonRef: (polygon: L.Polygon | null) => void;
   setEditableMarkers: (markers: L.Marker[]) => void;
   setSelectedMarkerIndices: (indices: Set<number>) => void;
@@ -39,6 +41,8 @@ export function usePolygonEditing(
   const [editableMarkers, setEditableMarkers] = useState<L.Marker[]>([]);
   const [finalPolygonRef, setFinalPolygonRef] = useState<L.Polygon | null>(null);
   const [selectedMarkerIndices, setSelectedMarkerIndices] = useState<Set<number>>(new Set());
+  // Last simplification: the points before and after it
+  const [lastSimplification, setLastSimplification] = useState<{ zoneId: string; before: L.LatLng[]; after: L.LatLng[] } | null>(null);
 
   const editableMarkersRef = useRef<L.Marker[]>([]);
   const editablePointsRef = useRef<L.LatLng[]>([]);
@@ -511,9 +515,25 @@ export function usePolygonEditing(
       setStatusMessage(`Contour déjà simple à ce zoom (${points.length} points). Dézoomez pour simplifier davantage.`);
       return;
     }
-    replaceActivePoints(kept.map(index => points[index]));
+    const after = kept.map(index => points[index]);
+    replaceActivePoints(after);
+    if (activeZoneIdRef.current) setLastSimplification({ zoneId: activeZoneIdRef.current, before: points, after });
     setStatusMessage(`Contour simplifié : ${points.length} → ${kept.length} points.`);
   }, [map, finalPolygonRef, replaceActivePoints, setStatusMessage]);
+
+  // The undo is offered only while the zone is as the simplification left it: after any other
+  // edit, it would revert that edit too
+  const simplifiedZone = lastSimplification && zones.find(zone => zone.id === lastSimplification.zoneId);
+  const canUndoSimplification = !!simplifiedZone && activeZoneId === lastSimplification!.zoneId
+    && simplifiedZone.coordinates.length === lastSimplification!.after.length
+    && simplifiedZone.coordinates.every(([lat, lng], i) => lat === lastSimplification!.after[i].lat && lng === lastSimplification!.after[i].lng);
+
+  const undoSimplification = useCallback(() => {
+    if (!canUndoSimplification || !lastSimplification) return;
+    replaceActivePoints(lastSimplification.before);
+    setLastSimplification(null);
+    setStatusMessage(`Simplification annulée : ${lastSimplification.before.length} points rétablis.`);
+  }, [canUndoSimplification, lastSimplification, replaceActivePoints, setStatusMessage]);
 
   return {
     editableMarkers,
@@ -524,6 +544,8 @@ export function usePolygonEditing(
     activeZoneIdRef,
     applyRoundingToSelected,
     simplifyActiveZone,
+    canUndoSimplification,
+    undoSimplification,
     setFinalPolygonRef,
     setEditableMarkers,
     setSelectedMarkerIndices,
