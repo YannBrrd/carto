@@ -284,8 +284,10 @@ function createMenu() {
 
 // The renderer says what can be done: the menu greys out the rest
 ipcMain.on('menu-state', (_event, value: unknown) => {
-  const state = parseMenuState(value);
-  if (!state || JSON.stringify(state) === JSON.stringify(menuState)) return;
+  const part = parseMenuState(value);
+  if (!part) return;
+  const state = { ...menuState, ...part };
+  if (JSON.stringify(state) === JSON.stringify(menuState)) return;
   menuState = state;
   createMenu();
 });

@@ -280,7 +280,7 @@ declare global {
       }>;
       installUpdate: () => void;
       getAppVersion: () => Promise<string>;
-      setMenuState: (state: MenuState) => void;
+      setMenuState: (state: Partial<MenuState>) => void;
       onMenuAction: (callback: (action: MenuAction) => void) => () => void;
       onUpdateAvailable: (callback: (info: UpdateInfo) => void) => () => void;
       onUpdateNotAvailable: (callback: () => void) => () => void;

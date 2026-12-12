@@ -12,7 +12,7 @@ import { migrateStyle } from './presets/migrateStyle';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
 import { useOfflineFile } from './hooks/useOfflineFile';
-import { useMenuActions } from './hooks/useAppMenu';
+import { useMenuActions, useMenuState } from './hooks/useAppMenu';
 import { DEFAULT_FONT_FAMILY } from './constants/fonts';
 
 const STORAGE_KEY = 'carto-custom-styles';
@@ -439,6 +439,11 @@ const App: React.FC = () => {
     'edit-style': () => { if (!isStyleModalOpen) handleEditStyle(); },
     'edit-rules': () => setIsRuleEditorOpen(true),
     'open-osm': handleSelectOfflineFile,
+    'toggle-offline': () => { if (!isLoadingOfflineFile) handleToggleOfflineMode(!offlineMode.enabled); },
+  });
+  useMenuState({
+    canDeleteStyle: !(presets.find(p => p.id === activePresetId)?.isBuiltIn ?? true),
+    offlineMode: offlineMode.enabled,
   });
 
   // Cancel style editing
@@ -595,29 +600,11 @@ const App: React.FC = () => {
                 activePresetId={activePresetId}
                 hasUnsavedChanges={hasUnsavedChanges}
                 onSelectPreset={handleSelectPreset}
-                onEditStyle={handleEditStyle}
                 onSave={handleSave}
                 onSaveAs={handleSaveAs}
                 onRevert={handleRevert}
                 onDeletePreset={handleDeletePreset}
               />
-              <button
-                className="rule-editor-btn"
-                onClick={() => setIsRuleEditorOpen(true)}
-                style={{
-                  marginTop: '10px',
-                  width: '100%',
-                  padding: '8px 12px',
-                  background: '#7c3aed',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                }}
-              >
-                Éditeur de Règles Avancé
-              </button>
 
               <ColorEditToolbar
                 disabled={multiZoneState.zones.length === 0}
@@ -627,14 +614,15 @@ const App: React.FC = () => {
                 overrideCount={Object.keys(colorOverrides.overrides).length}
               />
 
-              <OfflineModePanel
+              {/* Turned on from the menu (Fichier › Mode hors-ligne): shows the file */}
+              {offlineMode.enabled && <OfflineModePanel
                 offlineMode={offlineMode}
                 onToggleOfflineMode={handleToggleOfflineMode}
                 onSelectFile={handleSelectOfflineFile}
                 onClearFile={handleClearOfflineFile}
                 isLoading={isLoadingOfflineFile}
                 loadError={offlineLoadError}
-              />
+              />}
             </div>
           )}
         </div>

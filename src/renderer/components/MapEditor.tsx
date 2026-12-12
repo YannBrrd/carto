@@ -390,6 +390,19 @@ const MapEditor: React.FC<MapEditorProps> = ({
         return;
       }
 
+      // Escape cancels the zone being drawn; the other zones stay
+      if (e.key === 'Escape' && isDrawing && map) {
+        polygonMarkersRef.current.forEach(marker => map.removeLayer(marker));
+        if (tempPolygonRef.current) map.removeLayer(tempPolygonRef.current);
+        setPolygonPoints([]);
+        setPolygonMarkers([]);
+        setTempPolygon(null);
+        setIsDrawing(false);
+        map.dragging.enable();
+        setStatusMessage('Dessin annulé.');
+        return;
+      }
+
       // Handle Delete/Backspace
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
@@ -754,6 +767,8 @@ const MapEditor: React.FC<MapEditorProps> = ({
     'simplify-zone': simplifyActiveZone,
     'undo-simplification': undoSimplification,
     'clear-zones': () => { if (!busy) clearDrawing(); },
+    'toggle-poi': () => setShowPOI(!showPOI),
+    'toggle-compass': () => setShowCompass(!showCompass),
   });
   useMenuState({
     hasZones: multiZoneState.zones.length > 0,
@@ -761,6 +776,8 @@ const MapEditor: React.FC<MapEditorProps> = ({
     hasActiveZone: multiZoneState.activeZoneId !== null,
     canUndoSimplification,
     busy,
+    showPOI,
+    showCompass,
   });
 
   const handleLocationSelect = (lat: number, lon: number, displayName: string, boundingbox?: [number, number, number, number]) => {
@@ -884,9 +901,6 @@ const MapEditor: React.FC<MapEditorProps> = ({
               <button onClick={startDrawing} disabled={isDrawing || multiZoneState.zones.length >= MAX_ZONES}>
                 {isDrawing ? 'Dessiner...' : `Nouvelle zone (${multiZoneState.zones.length}/${MAX_ZONES})`}
               </button>
-              <button onClick={clearDrawing} disabled={multiZoneState.zones.length === 0 && !isDrawing}>
-                Effacer tout
-              </button>
             </div>
 
             {multiZoneState.activeZoneId && !isDrawing && (
@@ -925,40 +939,6 @@ const MapEditor: React.FC<MapEditorProps> = ({
               alignItems: 'center',
               gap: '8px',
               marginTop: '10px',
-              fontSize: '13px',
-              cursor: 'pointer',
-            }}>
-              <input
-                type="checkbox"
-                checked={showPOI}
-                onChange={(e) => setShowPOI(e.target.checked)}
-                style={{ cursor: 'pointer' }}
-              />
-              Afficher les icônes POI
-            </label>
-
-            <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginTop: '8px',
-              fontSize: '13px',
-              cursor: 'pointer',
-            }}>
-              <input
-                type="checkbox"
-                checked={showCompass}
-                onChange={(e) => setShowCompass(e.target.checked)}
-                style={{ cursor: 'pointer' }}
-              />
-              Afficher la boussole
-            </label>
-
-            <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginTop: '8px',
               fontSize: '13px',
               cursor: 'pointer',
             }}>

@@ -67,12 +67,12 @@
       <ul>
         <li>cliquez pour poser chaque point ;</li>
         <li>maintenez <kbd>Ctrl</kbd> pour déplacer la carte pendant le dessin ;</li>
-        <li><kbd>Suppr</kbd> retire le dernier point posé ;</li>
+        <li><kbd>Suppr</kbd> retire le dernier point posé, <kbd>Échap</kbd> annule la zone en cours ;</li>
         <li>cliquez sur le point vert (le premier) pour fermer la zone.</li>
       </ul>
       <p>Une carte compte cinq zones au plus. Les zones qui se chevauchent sont fusionnées en un seul contour à l’export.</p>
       <p>Autour des zones, un cadre délimite la partie de la carte qui sera exportée. Il s’ajuste tout seul quand les zones changent ; vous pouvez le redimensionner avec ses poignées : il garde alors votre taille tant qu’il contient toutes les zones.</p>
-      <p><span class="menu">Effacer toutes les zones</span> (menu <span class="menu">Zones</span>, ou bouton <span class="menu">Effacer tout</span>) supprime toutes les zones et leurs recolorations.</p>
+      <p><span class="menu">Effacer toutes les zones</span> (menu <span class="menu">Zones</span>) supprime toutes les zones et leurs recolorations.</p>
     </section>
 
     <section id="modifier">
@@ -108,16 +108,16 @@
       <h2>Données de la carte</h2>
       <p>Par défaut, Carto télécharge les données OpenStreetMap de la vue (serveurs Overpass). Une vue trop grande est refusée : zoomez davantage. Si un serveur ne répond pas, Carto en essaie un autre.</p>
       <h3>Mode hors-ligne</h3>
-      <p><span class="menu">Fichier › Ouvrir un fichier OSM…</span>, ou la case <span class="menu">Mode hors-ligne</span> du panneau <span class="menu">Styles</span>, charge un fichier <code>.osm</code> exporté d’OpenStreetMap. La carte utilise alors ce fichier au lieu d’Internet et affiche les numéros des maisons. Le fichier est rechargé au prochain démarrage ; <span class="menu">Changer</span> en choisit un autre, <span class="menu">Retirer</span> revient aux données en ligne.</p>
+      <p><span class="menu">Fichier › Ouvrir un fichier OSM…</span> charge un fichier <code>.osm</code> exporté d’OpenStreetMap. La carte utilise alors ce fichier au lieu d’Internet et affiche les numéros des maisons. Le fichier est rechargé au prochain démarrage ; <span class="menu">Changer</span> en choisit un autre, <span class="menu">Retirer</span> revient aux données en ligne. <span class="menu">Fichier › Mode hors-ligne</span> active ou coupe ce mode ; le panneau <span class="menu">Styles</span> montre alors le fichier chargé.</p>
     </section>
 
     <section id="style">
       <h2>Style de la carte</h2>
-      <p>Le panneau <span class="menu">Styles</span> propose deux styles intégrés, <em>Maps</em> et <em>OpenStreetMap</em>, et ceux que vous avez enregistrés. <span class="menu">Enregistrer</span> et <span class="menu">Enregistrer sous...</span> gardent vos modifications, <span class="menu">Supprimer</span> efface un style personnel.</p>
+      <p>Le panneau <span class="menu">Styles</span> propose deux styles intégrés, <em>Maps</em> et <em>OpenStreetMap</em>, et ceux que vous avez enregistrés. Après une modification, <span class="menu">Enregistrer</span> la garde dans le style personnel choisi et <span class="menu">Annuler</span> revient au style d’avant. <span class="menu">Style › Enregistrer le style sous…</span> crée un style personnel, <span class="menu">Style › Supprimer le style</span> efface le style personnel choisi.</p>
       <h3>Éditeur de style</h3>
-      <p><span class="menu">Style › Éditeur de style…</span> (ou <span class="menu">Modifier</span> dans le panneau) règle chaque type de route, de voie ferrée, de bâtiment, d’eau et de surface : couleurs, épaisseurs, pointillés, bordures, ainsi que la police et la taille des noms. La carte montre le résultat en direct ; <span class="menu">Appliquer</span> le garde, <span class="menu">Annuler</span> revient au style d’avant.</p>
+      <p><span class="menu">Style › Éditeur de style…</span> règle chaque type de route, de voie ferrée, de bâtiment, d’eau et de surface : couleurs, épaisseurs, pointillés, bordures, ainsi que la police et la taille des noms. La carte montre le résultat en direct ; <span class="menu">Appliquer</span> le garde, <span class="menu">Annuler</span> revient au style d’avant.</p>
       <h3>Éditeur de règles</h3>
-      <p><span class="menu">Style › Éditeur de règles…</span> (ou <span class="menu">Éditeur de Règles Avancé</span>) décrit le style par des règles sur les étiquettes OpenStreetMap, dans la syntaxe de Maperitive. Les fichiers <code>.mrules</code> s’importent et s’exportent depuis l’éditeur, ou se déposent sur sa fenêtre.</p>
+      <p><span class="menu">Style › Éditeur de règles…</span> décrit le style par des règles sur les étiquettes OpenStreetMap, dans la syntaxe de Maperitive. Les fichiers <code>.mrules</code> s’importent et s’exportent depuis l’éditeur, ou se déposent sur sa fenêtre.</p>
     </section>
 
     <section id="couleurs">
@@ -145,7 +145,7 @@
       </table>
       <h3>Options du panneau</h3>
       <ul>
-        <li><span class="menu">Afficher les icônes POI</span>, <span class="menu">Afficher la boussole</span>, <span class="menu">Forcer tous les noms de rues</span> (même ceux qui débordent de leur rue).</li>
+        <li><span class="menu">Forcer tous les noms de rues</span> : écrit dans l’export aussi les noms qui débordent de leur rue (la carte à l’écran n’en change pas).</li>
         <li><span class="menu">Voile gris extérieur</span> et son opacité : estompe la carte hors des zones.</li>
         <li><span class="menu">Couleur bordure</span> : couleur du contour des zones.</li>
         <li><span class="menu">Taille max export</span> (en Ko) et <span class="menu">Qualité min</span> : réduit les PNG, JPEG et PDF trop lourds, sans descendre sous la qualité donnée.</li>
@@ -176,6 +176,7 @@
       <ul>
         <li><span class="menu">Ouvrir un KML…</span> : remplace les zones par celles d’un fichier (<a href="#kml">détails</a>).</li>
         <li><span class="menu">Ouvrir un fichier OSM…</span> : passe en <a href="#donnees">mode hors-ligne</a> avec ce fichier.</li>
+        <li><span class="menu">Mode hors-ligne</span> : active ou coupe le <a href="#donnees">mode hors-ligne</a>.</li>
         <li><span class="menu">Exporter</span> : SVG, PNG, JPEG, PDF géoréférencé ou KML des zones (<a href="#export">détails</a>).</li>
         <li><span class="menu">Export par lot…</span> : <a href="#lot">exporte un dossier de KML</a>.</li>
       </ul>
@@ -185,7 +186,11 @@
       </ul>
       <h3>Style</h3>
       <ul>
-        <li><span class="menu">Éditeur de style…</span> et <span class="menu">Éditeur de règles…</span> : voir <a href="#style">Style de la carte</a>.</li>
+        <li><span class="menu">Éditeur de style…</span>, <span class="menu">Éditeur de règles…</span>, <span class="menu">Enregistrer le style sous…</span> et <span class="menu">Supprimer le style</span> : voir <a href="#style">Style de la carte</a>.</li>
+      </ul>
+      <h3>Affichage</h3>
+      <ul>
+        <li><span class="menu">Icônes POI</span>, <span class="menu">Boussole</span> : les montre sur la carte.</li>
       </ul>
       <h3>Aide</h3>
       <ul>
@@ -210,7 +215,7 @@
           <tr><td><kbd>Ctrl</kbd> maintenu</td><td>Déplacer la carte pendant le dessin</td></tr>
           <tr><td><kbd>Ctrl</kbd>+clic</td><td>Sélectionner des points d’une zone</td></tr>
           <tr><td><kbd>Suppr</kbd></td><td>Pendant le dessin : retirer le dernier point ; sinon : supprimer la zone sélectionnée</td></tr>
-          <tr><td><kbd>Échap</kbd></td><td>Fermer le menu contextuel d’une zone</td></tr>
+          <tr><td><kbd>Échap</kbd></td><td>Annuler la zone en cours de dessin, ou fermer le menu contextuel d’une zone</td></tr>
         </tbody>
       </table>
     </section>

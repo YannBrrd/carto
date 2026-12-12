@@ -86,16 +86,34 @@ describe('buildMenuTemplate', () => {
   });
 });
 
+describe('buildMenuTemplate options', () => {
+  it('ticks the display options and the offline mode from the state', () => {
+    const template = buildMenuTemplate(state({ offlineMode: true, showPOI: false, showCompass: true }), deps());
+    expect(find(template, 'Mode hors-ligne')).toMatchObject({ type: 'checkbox', checked: true });
+    expect(find(template, 'Icônes POI')).toMatchObject({ type: 'checkbox', checked: false });
+    expect(find(template, 'Boussole')).toMatchObject({ type: 'checkbox', checked: true });
+  });
+
+  it('offers to delete a custom style only', () => {
+    expect(find(buildMenuTemplate(state(), deps()), 'Supprimer le style').enabled).toBe(false);
+    expect(find(buildMenuTemplate(state({ canDeleteStyle: true }), deps()), 'Supprimer le style').enabled).toBe(true);
+  });
+});
+
 describe('parseMenuState', () => {
   it('keeps a well-formed state, without unknown fields', () => {
     expect(parseMenuState({ ...state({ hasZones: true }), extra: 'x' })).toEqual(state({ hasZones: true }));
+  });
+
+  it('keeps the part one component sends', () => {
+    expect(parseMenuState({ offlineMode: true, extra: 'x' })).toEqual({ offlineMode: true });
   });
 
   it('refuses anything else', () => {
     expect(parseMenuState(null)).toBeNull();
     expect(parseMenuState('hasZones')).toBeNull();
     expect(parseMenuState({ ...state(), busy: 'yes' })).toBeNull();
-    expect(parseMenuState({ hasZones: true })).toBeNull();
+    expect(parseMenuState({ hasZones: true, showPOI: 1 })).toBeNull();
   });
 });
 

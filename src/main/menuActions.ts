@@ -7,7 +7,8 @@ export const MENU_ACTIONS = [
   'open-kml', 'open-osm',
   'export-svg', 'export-png', 'export-jpeg', 'export-pdf', 'export-kml', 'batch-export',
   'new-zone', 'simplify-zone', 'undo-simplification', 'clear-zones',
-  'edit-style', 'edit-rules',
+  'edit-style', 'edit-rules', 'save-style-as', 'delete-style',
+  'toggle-offline', 'toggle-poi', 'toggle-compass',
 ] as const;
 
 export type MenuAction = typeof MENU_ACTIONS[number];
@@ -19,17 +20,27 @@ export interface MenuState {
   canUndoSimplification: boolean;
   // Drawing a zone or exporting: zone and export commands wait
   busy: boolean;
+  // A custom style is selected (built-in ones cannot be deleted)
+  canDeleteStyle: boolean;
+  // Checked items
+  offlineMode: boolean;
+  showPOI: boolean;
+  showCompass: boolean;
 }
 
 export const INITIAL_MENU_STATE: MenuState = {
   hasZones: false, canAddZone: true, hasActiveZone: false, canUndoSimplification: false, busy: false,
+  canDeleteStyle: false, offlineMode: false, showPOI: true, showCompass: true,
 };
 
-/** The state sent by the renderer, kept only if it has the expected shape */
-export function parseMenuState(value: unknown): MenuState | null {
+/**
+ * The part of the state sent by one component of the renderer (each knows its own part):
+ * its known boolean fields only, or null if it has another shape
+ */
+export function parseMenuState(value: unknown): Partial<MenuState> | null {
   if (typeof value !== 'object' || value === null) return null;
   const state = value as Record<string, unknown>;
-  const keys = Object.keys(INITIAL_MENU_STATE) as (keyof MenuState)[];
+  const keys = (Object.keys(INITIAL_MENU_STATE) as (keyof MenuState)[]).filter(key => key in state);
   if (!keys.every(key => typeof state[key] === 'boolean')) return null;
-  return Object.fromEntries(keys.map(key => [key, state[key]])) as unknown as MenuState;
+  return Object.fromEntries(keys.map(key => [key, state[key]])) as Partial<MenuState>;
 }

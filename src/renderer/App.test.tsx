@@ -27,16 +27,17 @@ function stubElectron() {
   const listeners = new Set<(action: string) => void>();
   const noUnsubscribe = () => () => {};
   const openOsmFile = vi.fn(async () => ({ success: false }));
+  const setMenuState = vi.fn();
   (window as any).electronAPI = {
     getPreference: async () => null,
     setPreference: async () => ({ success: true }),
-    setMenuState: () => {},
+    setMenuState,
     onMenuAction: (callback: (action: string) => void) => { listeners.add(callback); return () => listeners.delete(callback); },
     onUpdateAvailable: noUnsubscribe, onUpdateNotAvailable: noUnsubscribe, onUpdateDownloadProgress: noUnsubscribe,
     onUpdateDownloaded: noUnsubscribe, onUpdateError: noUnsubscribe,
     openOsmFile,
   };
-  return { send: (action: string) => act(() => listeners.forEach(listener => listener(action))), openOsmFile };
+  return { send: (action: string) => act(() => listeners.forEach(listener => listener(action))), openOsmFile, setMenuState };
 }
 
 describe('App menu commands', () => {
@@ -64,5 +65,31 @@ describe('App menu commands', () => {
     menu.send('open-osm');
     await settle();
     expect(menu.openOsmFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns the offline mode on and off, the panel showing only while it is on', async () => {
+    const menu = stubElectron();
+    const { queryByText, findByText } = render(<App />);
+    await settle();
+    expect(queryByText('Mode hors-ligne')).toBeNull();
+    menu.send('toggle-offline');
+    expect(await findByText('Aucun fichier chargé')).toBeTruthy();
+    expect(menu.setMenuState).toHaveBeenLastCalledWith(expect.objectContaining({ offlineMode: true }));
+    menu.send('toggle-offline');
+    await settle();
+    expect(queryByText('Aucun fichier chargé')).toBeNull();
+  });
+
+  it('saves the style under a name, and deletes custom styles only', async () => {
+    const menu = stubElectron();
+    const { queryByText, findByText } = render(<App />);
+    await settle();
+    for (const label of ['Modifier', 'Enregistrer sous...', 'Éditeur de Règles Avancé']) expect(queryByText(label)).toBeNull();
+    expect(menu.setMenuState).toHaveBeenLastCalledWith(expect.objectContaining({ canDeleteStyle: false }));
+    menu.send('delete-style');
+    await settle();
+    expect(queryByText('Supprimer le style')).toBeNull();
+    menu.send('save-style-as');
+    expect(await findByText('Enregistrer le style')).toBeTruthy();
   });
 });

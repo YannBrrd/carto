@@ -18,6 +18,9 @@ export interface MenuDeps {
 export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemConstructorOptions[] {
   const command = (label: string, action: MenuAction, enabled = true, accelerator?: string): MenuItemConstructorOptions =>
     ({ label, accelerator, enabled, click: () => deps.send(action) });
+  // Electron ticks the box itself; the renderer then sends the state back
+  const toggle = (label: string, action: MenuAction, checked: boolean): MenuItemConstructorOptions =>
+    ({ label, type: 'checkbox', checked, click: () => deps.send(action) });
   const canExport = state.hasZones && !state.busy;
   const canEditZone = state.hasActiveZone && !state.busy;
   const mac = deps.platform === 'darwin';
@@ -44,6 +47,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
       submenu: [
         command('Ouvrir un KML…', 'open-kml', !state.busy, 'CmdOrCtrl+O'),
         command('Ouvrir un fichier OSM…', 'open-osm'),
+        toggle('Mode hors-ligne', 'toggle-offline', state.offlineMode),
         { type: 'separator' },
         {
           label: 'Exporter',
@@ -86,6 +90,9 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
       submenu: [
         command('Éditeur de style…', 'edit-style'),
         command('Éditeur de règles…', 'edit-rules'),
+        { type: 'separator' },
+        command('Enregistrer le style sous…', 'save-style-as'),
+        command('Supprimer le style', 'delete-style', state.canDeleteStyle),
       ],
     },
     {
@@ -98,6 +105,9 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
           { role: 'toggleDevTools', label: 'Outils de développement' },
           { type: 'separator' },
         ] as MenuItemConstructorOptions[]),
+        toggle('Icônes POI', 'toggle-poi', state.showPOI),
+        toggle('Boussole', 'toggle-compass', state.showCompass),
+        { type: 'separator' },
         { role: 'resetZoom', label: 'Zoom par défaut' },
         { role: 'zoomIn', label: 'Zoom avant' },
         { role: 'zoomOut', label: 'Zoom arrière' },

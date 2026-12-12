@@ -80,12 +80,6 @@ const OfflineModePanel: React.FC<OfflineModePanelProps> = ({
           )}
         </div>
       )}
-
-      {!offlineMode.enabled && (
-        <div className="panel-hint">
-          Utiliser des données OSM locales
-        </div>
-      )}
     </div>
   );
 };

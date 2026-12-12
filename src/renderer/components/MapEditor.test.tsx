@@ -280,7 +280,22 @@ describe('MapEditor application menu', () => {
     await settle();
     expect(setMenuState).toHaveBeenLastCalledWith({
       hasZones: true, canAddZone: true, hasActiveZone: true, canUndoSimplification: false, busy: false,
+      showPOI: true, showCompass: true,
     });
+  });
+
+  it('switches the display options from the menu, which the panel no longer shows', async () => {
+    const { send, setMenuState, setPreference } = stubMenu();
+    const { queryByText } = render(editor(idle));
+    await settle();
+    for (const label of ['Afficher les icônes POI', 'Afficher la boussole', 'Effacer tout']) {
+      expect(queryByText(label)).toBeNull();
+    }
+    send('toggle-poi');
+    send('toggle-compass');
+    await settle();
+    expect(setMenuState).toHaveBeenLastCalledWith(expect.objectContaining({ showPOI: false, showCompass: false }));
+    expect(setPreference).toHaveBeenCalledWith('showPOI', false);
   });
 
   it('exports in the format of the menu item, which becomes the format of the panel', async () => {
@@ -323,5 +338,27 @@ describe('MapEditor application menu', () => {
     send('simplify-zone');
     expect(onUpdateZone).toHaveBeenCalledWith('z1', expect.objectContaining({ coordinates: expect.any(Array) }));
     expect(onUpdateZone.mock.calls[0][1].coordinates).toHaveLength(4);
+  });
+});
+
+describe('MapEditor drawing cancel', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+
+  it('cancels the zone being drawn with Escape, without clearing the other zones', async () => {
+    const onClearAllZones = vi.fn();
+    const { getByText, findByText } = render(
+      <MapEditor
+        renderStyle={MAPS_STYLE} previewStyle={MAPS_STYLE} isPreviewMode={false} multiZoneState={multiZoneState}
+        onReplaceZones={noop} onAddZone={noop} onUpdateZone={noop} onDeleteZone={noop} onSetActiveZone={noop} onUpdateContextBounds={noop}
+        onClearAllZones={onClearAllZones} colorOverrides={{ overrides: {} }} colorEditMode={idle} onApplyColorOverride={noop}
+      />,
+    );
+    await settle();
+    fireEvent.click(getByText('Nouvelle zone (1/5)'));
+    expect(getByText('Dessiner...')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(await findByText('Nouvelle zone (1/5)')).toBeTruthy();
+    expect(getByText('Dessin annulé.')).toBeTruthy();
+    expect(onClearAllZones).not.toHaveBeenCalled();
   });
 });
