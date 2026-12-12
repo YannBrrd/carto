@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>Aide de Carto</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #2563eb; --muted: #6b7280; --line: #e5e7eb; }
+    @media (prefers-color-scheme: dark) { :root { --accent: #60a5fa; --muted: #9ca3af; --line: #374151; } }
+    body { font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; }
+    header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+    header { padding-top: 24px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0 0 4px; }
+    h2 { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--line); }
+    h3 { margin-bottom: 4px; }
+    nav ol { columns: 2; padding-left: 20px; }
+    a { color: var(--accent); }
+    kbd { font: 13px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+    .menu { font-weight: 600; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    aside { border-left: 4px solid var(--accent); padding: 4px 12px; margin: 16px 0; }
+    footer { color: var(--muted); font-size: 13px; padding-top: 32px; padding-bottom: 32px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aide de Carto</h1>
+    <p>Carto dessine des cartes à partir des données OpenStreetMap : vous délimitez jusqu’à cinq zones, choisissez un style, puis exportez une carte prête à imprimer ou à publier.</p>
+    <nav aria-label="Sommaire">
+      <ol>
+        <li><a href="#demarrer">Démarrer</a></li>
+        <li><a href="#zones">Dessiner les zones</a></li>
+        <li><a href="#modifier">Modifier une zone</a></li>
+        <li><a href="#kml">Ouvrir un KML</a></li>
+        <li><a href="#donnees">Données de la carte</a></li>
+        <li><a href="#style">Style de la carte</a></li>
+        <li><a href="#couleurs">Recolorer des éléments</a></li>
+        <li><a href="#export">Exporter</a></li>
+        <li><a href="#lot">Export par lot</a></li>
+        <li><a href="#menus">Menus</a></li>
+        <li><a href="#raccourcis">Raccourcis clavier</a></li>
+        <li><a href="#problemes">En cas de problème</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main>
+    <section id="demarrer">
+      <h2>Démarrer</h2>
+      <ol>
+        <li>Cherchez une adresse dans le champ de recherche du panneau <span class="menu">Outils</span>, ou déplacez-vous sur la carte.</li>
+        <li>Zoomez jusqu’au niveau 15 au moins : en dessous, la carte n’affiche pas le style (un message l’indique).</li>
+        <li>Dessinez une zone avec <span class="menu">Zones › Nouvelle zone</span> (<kbd>Ctrl</kbd>+<kbd>N</kbd>).</li>
+        <li>Choisissez un style dans le panneau <span class="menu">Styles</span>.</li>
+        <li>Exportez avec <span class="menu">Fichier › Exporter</span> ou le bouton <span class="menu">Exporter</span> du panneau.</li>
+      </ol>
+      <aside>
+        <p>Le fond de carte CARTO demande une clé API gratuite. Sans clé, les tuiles portent la mention « API key required ». Collez votre clé dans le champ <span class="menu">Clé API CARTO</span> du panneau <span class="menu">Outils</span> ; elle est enregistrée pour les prochaines fois.</p>
+      </aside>
+    </section>
+
+    <section id="zones">
+      <h2>Dessiner les zones</h2>
+      <p><span class="menu">Nouvelle zone</span> (menu <span class="menu">Zones</span>, <kbd>Ctrl</kbd>+<kbd>N</kbd>, ou bouton du panneau <span class="menu">Outils</span>) commence un polygone :</p>
+      <ul>
+        <li>cliquez pour poser chaque point ;</li>
+        <li>maintenez <kbd>Ctrl</kbd> pour déplacer la carte pendant le dessin ;</li>
+        <li><kbd>Suppr</kbd> retire le dernier point posé ;</li>
+        <li>cliquez sur le point vert (le premier) pour fermer la zone.</li>
+      </ul>
+      <p>Une carte compte cinq zones au plus. Les zones qui se chevauchent sont fusionnées en un seul contour à l’export.</p>
+      <p>Autour des zones, un cadre délimite la partie de la carte qui sera exportée. Il s’ajuste tout seul quand les zones changent ; vous pouvez le redimensionner avec ses poignées : il garde alors votre taille tant qu’il contient toutes les zones.</p>
+      <p><span class="menu">Effacer toutes les zones</span> (menu <span class="menu">Zones</span>, ou bouton <span class="menu">Effacer tout</span>) supprime toutes les zones et leurs recolorations.</p>
+    </section>
+
+    <section id="modifier">
+      <h2>Modifier une zone</h2>
+      <p>Cliquez sur une zone pour la sélectionner : ses points apparaissent.</p>
+      <table>
+        <thead><tr><th scope="col">Pour…</th><th scope="col">Faites…</th></tr></thead>
+        <tbody>
+          <tr><td>déplacer un point</td><td>faites-le glisser</td></tr>
+          <tr><td>ajouter un point</td><td>double-cliquez sur le bord de la zone</td></tr>
+          <tr><td>supprimer un point</td><td>double-cliquez sur le point (une zone garde au moins 3 points)</td></tr>
+          <tr><td>arrondir un angle</td><td><kbd>Ctrl</kbd>+clic sur des points consécutifs, puis <span class="menu">Arrondir</span></td></tr>
+          <tr><td>supprimer la zone</td><td>clic droit sur la zone, <span class="menu">Supprimer cette zone</span>, ou <kbd>Suppr</kbd></td></tr>
+        </tbody>
+      </table>
+      <h3>Simplifier un contour trop détaillé</h3>
+      <p><span class="menu">Simplifier le contour</span> (menu <span class="menu">Zones</span> ou bouton du panneau) retire les points qui s’écartent du contour de moins de 2 pixels à l’écran. Le résultat dépend donc du zoom : simplifiée en vue large, la zone perd beaucoup de points ; en vue rapprochée, peu. Un message indique combien de points restent.</p>
+      <p><span class="menu">Annuler la simplification</span> rétablit les points retirés par la dernière simplification. Elle n’est proposée que tant que la zone n’a pas été modifiée depuis : sinon, elle effacerait aussi ces modifications. Elle se perd quand vous sélectionnez une autre zone.</p>
+    </section>
+
+    <section id="kml">
+      <h2>Ouvrir un KML</h2>
+      <p><span class="menu">Fichier › Ouvrir un KML…</span> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) remplace les zones par les polygones d’un fichier KML : chaque polygone devient une zone, que vous pouvez ensuite modifier et exporter.</p>
+      <ul>
+        <li>S’il y a déjà des zones, Carto demande confirmation : elles sont remplacées, avec leurs recolorations.</li>
+        <li>Un fichier sans polygone, de plus de cinq polygones, avec des polygones à trous ou des coordonnées invalides est refusé en entier ; un message en donne la raison et les zones actuelles ne changent pas.</li>
+        <li>Les noms des polygones ne sont pas repris : un export KML nomme les zones « Zone 1 », « Zone 2 »…</li>
+      </ul>
+      <p>Les contours venant d’un KML sont souvent très détaillés : <a href="#modifier">simplifiez-les</a> pour les modifier plus facilement.</p>
+    </section>
+
+    <section id="donnees">
+      <h2>Données de la carte</h2>
+      <p>Par défaut, Carto télécharge les données OpenStreetMap de la vue (serveurs Overpass). Une vue trop grande est refusée : zoomez davantage. Si un serveur ne répond pas, Carto en essaie un autre.</p>
+      <h3>Mode hors-ligne</h3>
+      <p><span class="menu">Fichier › Ouvrir un fichier OSM…</span>, ou la case <span class="menu">Mode hors-ligne</span> du panneau <span class="menu">Styles</span>, charge un fichier <code>.osm</code> exporté d’OpenStreetMap. La carte utilise alors ce fichier au lieu d’Internet et affiche les numéros des maisons. Le fichier est rechargé au prochain démarrage ; <span class="menu">Changer</span> en choisit un autre, <span class="menu">Retirer</span> revient aux données en ligne.</p>
+    </section>
+
+    <section id="style">
+      <h2>Style de la carte</h2>
+      <p>Le panneau <span class="menu">Styles</span> propose deux styles intégrés, <em>Maps</em> et <em>OpenStreetMap</em>, et ceux que vous avez enregistrés. <span class="menu">Enregistrer</span> et <span class="menu">Enregistrer sous...</span> gardent vos modifications, <span class="menu">Supprimer</span> efface un style personnel.</p>
+      <h3>Éditeur de style</h3>
+      <p><span class="menu">Style › Éditeur de style…</span> (ou <span class="menu">Modifier</span> dans le panneau) règle chaque type de route, de voie ferrée, de bâtiment, d’eau et de surface : couleurs, épaisseurs, pointillés, bordures, ainsi que la police et la taille des noms. La carte montre le résultat en direct ; <span class="menu">Appliquer</span> le garde, <span class="menu">Annuler</span> revient au style d’avant.</p>
+      <h3>Éditeur de règles</h3>
+      <p><span class="menu">Style › Éditeur de règles…</span> (ou <span class="menu">Éditeur de Règles Avancé</span>) décrit le style par des règles sur les étiquettes OpenStreetMap, dans la syntaxe de Maperitive. Les fichiers <code>.mrules</code> s’importent et s’exportent depuis l’éditeur, ou se déposent sur sa fenêtre.</p>
+    </section>
+
+    <section id="couleurs">
+      <h2>Recolorer des éléments</h2>
+      <p>La barre <span class="menu">Édition des couleurs</span> donne une couleur à des éléments précis (un bâtiment, une route, un parc…) : choisissez le <span class="menu">Type d'élément</span> et la <span class="menu">Couleur</span>, puis le mode de sélection :</p>
+      <ul>
+        <li><span class="menu">Clic</span> : cliquez sur chaque élément ;</li>
+        <li><span class="menu">Polygone</span> : entourez les éléments à recolorer.</li>
+      </ul>
+      <p>Une recoloration appartient à la zone qui contient l’élément : elle disparaît avec elle. <span class="menu">Réinitialiser</span> les retire toutes.</p>
+    </section>
+
+    <section id="export">
+      <h2>Exporter</h2>
+      <p><span class="menu">Fichier › Exporter</span> exporte dans le format choisi, qui devient celui du panneau ; le bouton <span class="menu">Exporter</span> du panneau utilise le format de sa liste.</p>
+      <table>
+        <thead><tr><th scope="col">Format</th><th scope="col">Contenu</th></tr></thead>
+        <tbody>
+          <tr><td>SVG</td><td>Image vectorielle, en calques pour Inkscape, modifiable dans un logiciel de dessin.</td></tr>
+          <tr><td>PNG</td><td>Image, deux fois la résolution de l’écran.</td></tr>
+          <tr><td>JPEG</td><td>Image plus légère, deux fois la résolution de l’écran.</td></tr>
+          <tr><td>PDF géoréférencé</td><td>Document dont les coins sont repérés en latitude et longitude : les applications de cartographie y placent votre position.</td></tr>
+          <tr><td>KML des zones</td><td>Les contours des zones seulement, sans la carte.</td></tr>
+        </tbody>
+      </table>
+      <h3>Options du panneau</h3>
+      <ul>
+        <li><span class="menu">Afficher les icônes POI</span>, <span class="menu">Afficher la boussole</span>, <span class="menu">Forcer tous les noms de rues</span> (même ceux qui débordent de leur rue).</li>
+        <li><span class="menu">Voile gris extérieur</span> et son opacité : estompe la carte hors des zones.</li>
+        <li><span class="menu">Couleur bordure</span> : couleur du contour des zones.</li>
+        <li><span class="menu">Taille max export</span> (en Ko) et <span class="menu">Qualité min</span> : réduit les PNG, JPEG et PDF trop lourds, sans descendre sous la qualité donnée.</li>
+        <li><span class="menu">Joindre le KML des zones</span> : écrit aussi le KML des zones à côté du fichier exporté, avec le même nom ; un KML existant n’est remplacé qu’après confirmation.</li>
+      </ul>
+      <p>Après un export, le bouton <span class="menu">Ouvrir</span> suivi du nom du fichier l’ouvre dans l’application habituelle.</p>
+    </section>
+
+    <section id="lot">
+      <h2>Export par lot</h2>
+      <p><span class="menu">Fichier › Export par lot…</span> exporte chaque fichier KML d’un dossier et de ses sous-dossiers, avec le style et les options actuels. Chaque fichier est un territoire : une zone par polygone, cinq au plus.</p>
+      <ol>
+        <li>Choisissez le <span class="menu">Dossier des KML (sous-dossiers compris)</span> et le <span class="menu">Dossier de sortie (même arborescence)</span>.</li>
+        <li>Cochez les <span class="menu">Formats</span>.</li>
+        <li>Choisissez les <span class="menu">Données</span> : téléchargées (gardées 30 jours en cache, sauf si vous demandez de les retélécharger) ou un fichier OSM <code>.osm.pbf</code>, par exemple un extrait Geofabrik.</li>
+        <li><span class="menu">Lancer</span>.</li>
+      </ol>
+      <p>Chaque territoire est mis en page sur une feuille A4, ou A3 s’il n’y est pas lisible, à 300 dpi. Les territoires déjà exportés sont sautés, sauf si vous cochez <span class="menu">Réexporter les territoires déjà exportés</span> : un lot interrompu reprend donc là où il s’était arrêté. Un fichier <code>rapport.csv</code> dans le dossier de sortie donne le résultat de chaque territoire.</p>
+      <h3>En ligne de commande</h3>
+      <p><span class="menu">Enregistrer le profil…</span> garde les réglages du lot pour la ligne de commande :</p>
+      <p><code>carto --batch --input &lt;dossier des KML&gt; --output &lt;dossier de sortie&gt; [--profile &lt;fichier&gt;] [--formats svg,png,…] [--osm &lt;fichier.osm.pbf&gt;] [--refresh] [--overwrite]</code></p>
+      <p>Sans <code>--profile</code>, la commande reprend les réglages du dernier lot lancé dans l’application.</p>
+    </section>
+
+    <section id="menus">
+      <h2>Menus</h2>
+      <h3>Fichier</h3>
+      <ul>
+        <li><span class="menu">Ouvrir un KML…</span> : remplace les zones par celles d’un fichier (<a href="#kml">détails</a>).</li>
+        <li><span class="menu">Ouvrir un fichier OSM…</span> : passe en <a href="#donnees">mode hors-ligne</a> avec ce fichier.</li>
+        <li><span class="menu">Exporter</span> : SVG, PNG, JPEG, PDF géoréférencé ou KML des zones (<a href="#export">détails</a>).</li>
+        <li><span class="menu">Export par lot…</span> : <a href="#lot">exporte un dossier de KML</a>.</li>
+      </ul>
+      <h3>Zones</h3>
+      <ul>
+        <li><span class="menu">Nouvelle zone</span>, <span class="menu">Simplifier le contour</span>, <span class="menu">Annuler la simplification</span>, <span class="menu">Effacer toutes les zones</span> : voir <a href="#zones">Dessiner les zones</a> et <a href="#modifier">Modifier une zone</a>.</li>
+      </ul>
+      <h3>Style</h3>
+      <ul>
+        <li><span class="menu">Éditeur de style…</span> et <span class="menu">Éditeur de règles…</span> : voir <a href="#style">Style de la carte</a>.</li>
+      </ul>
+      <h3>Aide</h3>
+      <ul>
+        <li><span class="menu">Aide de Carto</span> : cette page.</li>
+        <li><span class="menu">Vérifier les mises à jour…</span> : cherche une nouvelle version et propose de la télécharger.</li>
+        <li><span class="menu">À propos de Carto</span> : version et licence.</li>
+      </ul>
+      <p>Une commande grisée n’est pas possible pour l’instant : il n’y a pas de zone, aucune zone n’est sélectionnée, ou un dessin ou un export est en cours.</p>
+    </section>
+
+    <section id="raccourcis">
+      <h2>Raccourcis clavier</h2>
+      <p>Sur macOS, <kbd>Cmd</kbd> remplace <kbd>Ctrl</kbd> dans les raccourcis des menus.</p>
+      <table>
+        <thead><tr><th scope="col">Touches</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Ouvrir un KML</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Nouvelle zone</td></tr>
+          <tr><td><kbd>F1</kbd></td><td>Aide de Carto</td></tr>
+          <tr><td><kbd>Ctrl</kbd> maintenu</td><td>Déplacer la carte pendant le dessin</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+clic</td><td>Sélectionner des points d’une zone</td></tr>
+          <tr><td><kbd>Suppr</kbd></td><td>Pendant le dessin : retirer le dernier point ; sinon : supprimer la zone sélectionnée</td></tr>
+          <tr><td><kbd>Échap</kbd></td><td>Fermer le menu contextuel d’une zone</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="problemes">
+      <h2>En cas de problème</h2>
+      <dl>
+        <dt>La carte n’affiche pas le style</dt>
+        <dd>Zoomez jusqu’au niveau 15 au moins. Si un message parle d’une zone trop grande, zoomez encore.</dd>
+        <dt>Les données ne se chargent pas</dt>
+        <dd>Les serveurs Overpass sont parfois saturés : Carto essaie les autres, réessayez un peu plus tard. Sans Internet, utilisez le <a href="#donnees">mode hors-ligne</a>.</dd>
+        <dt>Le fond de carte porte la mention « API key required »</dt>
+        <dd>Enregistrez une clé CARTO gratuite (voir <a href="#demarrer">Démarrer</a>) : <a href="https://carto.com/basemaps/apikey">carto.com/basemaps/apikey</a>.</dd>
+        <dt>Un KML est refusé</dt>
+        <dd>Le message donne la raison : aucun polygone, plus de cinq, polygone à trous ou coordonnées invalides. Corrigez le fichier dans un logiciel SIG, puis rouvrez-le.</dd>
+        <dt>Un export est trop lourd</dt>
+        <dd>Activez <span class="menu">Taille max export</span>, ou réduisez le cadre d’export.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>Carto est un logiciel libre (licence GPL-3.0). Données © contributeurs OpenStreetMap. Code source et signalement des problèmes : <a href="https://github.com/YannBrrd/carto">github.com/YannBrrd/carto</a>.</p>
+  </footer>
+</body>
+</html>

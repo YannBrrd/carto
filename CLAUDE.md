@@ -56,6 +56,8 @@ Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsc
 - Preload script (`preload.ts`) creates the `window.electronAPI` bridge
 - Renderer calls e.g. `window.electronAPI.saveSvg()` for file operations
 - Window interface extended in `types.ts`
+- Application menu (`appMenu.ts`, `buildMenuTemplate`): renderer commands go to the renderer (`menu-action`, `MENU_ACTIONS` in `menuActions.ts`, shared by both processes), which sends back what can be done (`menu-state`, checked with `parseMenuState`) so the menu greys out the rest; `MapEditor` and `App` handle their commands with `useMenuActions` (`useAppMenu.ts`). Help, updates and about stay in the main process. Page reload and developer tools are in the menu in development only (a reload loses the zones)
+- Help (`src/help/aide.html`, F1): one French HTML page shipped with the application, opened in its own window, no network. `help.test.ts` fails when a menu command or shortcut is not documented in it
 
 ## Rendering Parity (WYSIWYG)
 
@@ -126,7 +128,11 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/renderer/rules/evaluator.ts` | Rule condition evaluation engine |
 | `src/renderer/rules/parser.ts` | Ruleset import/export (.mrules format): tabs or spaces as indentation, nested if/elseif/else chains, a file with no readable feature or rule is refused |
 | `src/renderer/types.ts` | TypeScript interfaces (`RenderStyle`, `FeatureStyle`, `Zone`, overrides) |
-| `src/main/main.ts` | Electron lifecycle, IPC handlers, app User-Agent for Overpass/Nominatim, external links in the system browser |
+| `src/main/main.ts` | Electron lifecycle, IPC handlers, app User-Agent for Overpass/Nominatim, external links in the system browser, help window |
+| `src/main/appMenu.ts` | Application menu template from the renderer state (`buildMenuTemplate`) |
+| `src/main/menuActions.ts` | Menu commands and state shared by both processes (`MENU_ACTIONS`, `MenuState`, `parseMenuState`) |
+| `src/renderer/hooks/useAppMenu.ts` | Menu commands handled by a component (`useMenuActions`) and state sent to the menu (`useMenuState`) |
+| `src/help/aide.html` | Help page (French) |
 | `src/main/navigation.ts` | In-window navigation decision (`navigationAction`); https check in `externalLinks.ts` (`isExternalWebUrl`) |
 | `src/main/apiUserAgent.ts` | User-Agent sent to Overpass and Nominatim (`IDENTIFIED_API_URLS`) |
 | `src/main/batchMain.ts` | Batch IPC handlers, command line run (hidden window, logs, exit code) |
@@ -180,7 +186,7 @@ setStatusMessage("Impossible de récupérer les données OSM. Veuillez réessaye
 - PNG and JPEG (raster, 2x resolution, optional size limit)
 - PDF (document with auto-orientation), georeferenced: a viewport over the selected bounds maps its corners to WGS 84 (GPTS/LPTS). Inside the bounds the export is linear in latitude and longitude (`projectInFrame`), which is how GeoPDF readers interpolate; checked with GDAL
 - KML of the zones (no map data), named "Zone n" after their position
-- A KML file can be opened in the editor ("Ouvrir un KML", `readTerritoryKml`): its polygons replace the zones after confirmation, with fresh ids so the overrides of the replaced zones go (`importedZoneState`); a rejected file changes nothing
+- A KML file can be opened in the editor (menu Fichier › Ouvrir un KML…, `readTerritoryKml`): its polygons replace the zones after confirmation, with fresh ids so the overrides of the replaced zones go (`importedZoneState`); a rejected file changes nothing
 - Batch export of a tree of territory KML files, from the application or the command line (see Architecture)
 - Any map export can also write that KML beside the exported file, with the same name (`kmlAlongside` export option, `finishMapExport` in `useExport.ts`): no second dialog, an existing KML is replaced only after confirmation (`companionFile.ts`, `save-kml-beside`)
 

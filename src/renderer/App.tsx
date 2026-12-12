@@ -12,6 +12,7 @@ import { migrateStyle } from './presets/migrateStyle';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
 import { useOfflineFile } from './hooks/useOfflineFile';
+import { useMenuActions } from './hooks/useAppMenu';
 import { DEFAULT_FONT_FAMILY } from './constants/fonts';
 
 const STORAGE_KEY = 'carto-custom-styles';
@@ -432,6 +433,13 @@ const App: React.FC = () => {
     setPendingStyle(cloneStyle(workingStyle));
     setIsStyleModalOpen(true);
   };
+
+  useMenuActions({
+    // Opening it again would drop the changes being made
+    'edit-style': () => { if (!isStyleModalOpen) handleEditStyle(); },
+    'edit-rules': () => setIsRuleEditorOpen(true),
+    'open-osm': handleSelectOfflineFile,
+  });
 
   // Cancel style editing
   const handleCancelStyle = () => {

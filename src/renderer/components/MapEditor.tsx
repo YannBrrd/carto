@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { RenderStyle, ColorOverridesState, ColorEditMode, ElementCategory, MultiZoneState, Zone } from '../types';
 import { MAX_ZONES, mergeZoneRings } from '../utils/zoneUtils';
 import { readTerritoryKml } from '../utils/kmlReader';
+import { useMenuActions, useMenuState } from '../hooks/useAppMenu';
 import { clearAllCaches } from '../utils/osmData';
 import { objectFingerprint } from '../utils/geometry';
 import type { OverlayLayer } from '../utils/osmOverlay';
@@ -735,6 +736,33 @@ const MapEditor: React.FC<MapEditorProps> = ({
     map?.fitBounds(L.latLngBounds(read.zones.flatMap(zone => zone.coordinates as [number, number][])), { padding: [20, 20] });
   };
 
+  // Commands of the application menu, and what it may offer
+  const exportAs = (format: ExportFormat) => {
+    setExportFormat(format);
+    handleExport(format);
+  };
+  const busy = isDrawing || isExporting;
+  useMenuActions({
+    'open-kml': () => { if (!busy) handleOpenKml(); },
+    'export-svg': () => exportAs('svg'),
+    'export-png': () => exportAs('png'),
+    'export-jpeg': () => exportAs('jpeg'),
+    'export-pdf': () => exportAs('pdf'),
+    'export-kml': () => exportAs('kml'),
+    'batch-export': () => setBatchModalOpen(true),
+    'new-zone': () => { if (!busy && multiZoneState.zones.length < MAX_ZONES) startDrawing(); },
+    'simplify-zone': simplifyActiveZone,
+    'undo-simplification': undoSimplification,
+    'clear-zones': () => { if (!busy) clearDrawing(); },
+  });
+  useMenuState({
+    hasZones: multiZoneState.zones.length > 0,
+    canAddZone: multiZoneState.zones.length < MAX_ZONES,
+    hasActiveZone: multiZoneState.activeZoneId !== null,
+    canUndoSimplification,
+    busy,
+  });
+
   const handleLocationSelect = (lat: number, lon: number, displayName: string, boundingbox?: [number, number, number, number]) => {
     if (map) {
       if (boundingbox) {
@@ -858,9 +886,6 @@ const MapEditor: React.FC<MapEditorProps> = ({
               </button>
               <button onClick={clearDrawing} disabled={multiZoneState.zones.length === 0 && !isDrawing}>
                 Effacer tout
-              </button>
-              <button onClick={handleOpenKml} disabled={isDrawing} title="Remplace les zones par les polygones d'un fichier KML">
-                Ouvrir un KML
               </button>
             </div>
 
@@ -1060,31 +1085,13 @@ const MapEditor: React.FC<MapEditorProps> = ({
                 <option value="kml">KML (zones)</option>
               </select>
               <button
-                onClick={handleExport}
+                onClick={() => handleExport()}
                 disabled={multiZoneState.zones.length === 0 || isExporting}
                 style={{ flex: 1 }}
               >
                 {isExporting ? 'Export...' : 'Exporter'}
               </button>
             </div>
-
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setBatchModalOpen(true)}
-              disabled={isExporting}
-              title="Exporte chaque fichier KML d'un dossier et de ses sous-dossiers, avec le style et les options actuels"
-              style={{ marginTop: '8px' }}
-            >
-              Export par lot…
-            </button>
-            {batchModalOpen && (
-              <BatchExportModal
-                style={renderStyle}
-                exportOptions={exportOptions}
-                onClose={() => setBatchModalOpen(false)}
-              />
-            )}
 
             {exportFormat !== 'kml' && (
               <label
@@ -1176,6 +1183,15 @@ const MapEditor: React.FC<MapEditorProps> = ({
             Supprimer cette zone
           </button>
         </div>
+      )}
+
+      {/* Opened from the menu: shown whatever the state of the tools panel */}
+      {batchModalOpen && (
+        <BatchExportModal
+          style={renderStyle}
+          exportOptions={exportOptions}
+          onClose={() => setBatchModalOpen(false)}
+        />
       )}
     </>
   );

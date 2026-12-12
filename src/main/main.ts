@@ -10,6 +10,8 @@ import { writeErrorMessage } from './fileErrors';
 import { writeCompanionFile } from './companionFile';
 import { decodeDataUrl } from './dataUrl';
 import { readOsmFile, readKmlFile } from './osmFile';
+import { buildMenuTemplate } from './appMenu';
+import { INITIAL_MENU_STATE, MenuState, parseMenuState } from './menuActions';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
 import { parseCliArgs } from './cliArgs';
 import { registerBatchHandlers, runCliCommand } from './batchMain';
@@ -173,113 +175,119 @@ function createWindow() {
   });
 }
 
-function createMenu() {
-  const template: Electron.MenuItemConstructorOptions[] = [
-    {
-      label: 'Fichier',
-      submenu: [
-        { role: 'quit', label: 'Quitter' }
-      ]
-    },
-    {
-      label: 'Édition',
-      submenu: [
-        { role: 'undo', label: 'Annuler' },
-        { role: 'redo', label: 'Rétablir' },
-        { type: 'separator' },
-        { role: 'cut', label: 'Couper' },
-        { role: 'copy', label: 'Copier' },
-        { role: 'paste', label: 'Coller' },
-        { role: 'selectAll', label: 'Tout sélectionner' }
-      ]
-    },
-    {
-      label: 'Affichage',
-      submenu: [
-        { role: 'reload', label: 'Recharger' },
-        { role: 'forceReload', label: 'Forcer le rechargement' },
-        { role: 'toggleDevTools', label: 'Outils de développement' },
-        { type: 'separator' },
-        { role: 'resetZoom', label: 'Zoom par défaut' },
-        { role: 'zoomIn', label: 'Zoom avant' },
-        { role: 'zoomOut', label: 'Zoom arrière' },
-        { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Plein écran' }
-      ]
-    },
-    {
-      label: 'Aide',
-      submenu: [
-        {
-          label: 'Vérifier les mises à jour...',
-          click: async () => {
-            if (!app.isPackaged) {
-              dialog.showMessageBox(mainWindow!, {
-                type: 'info',
-                title: 'Mises à jour',
-                message: 'Mode développement',
-                detail: 'La vérification des mises à jour est désactivée en mode développement.',
-                buttons: ['OK']
-              });
-              return;
-            }
-            try {
-              const result = await autoUpdater.checkForUpdates();
-              if (result?.updateInfo?.version && result.updateInfo.version !== app.getVersion()) {
-                const response = await dialog.showMessageBox(mainWindow!, {
-                  type: 'info',
-                  title: 'Mise à jour disponible',
-                  message: `Version ${result.updateInfo.version} disponible`,
-                  detail: `Une nouvelle version de Carto est disponible.\n\nVersion actuelle: ${app.getVersion()}\nNouvelle version: ${result.updateInfo.version}\n\nVoulez-vous télécharger la mise à jour ?`,
-                  buttons: ['Télécharger', 'Plus tard'],
-                  defaultId: 0
-                });
-                if (response.response === 0) {
-                  autoUpdater.downloadUpdate();
-                }
-              } else {
-                dialog.showMessageBox(mainWindow!, {
-                  type: 'info',
-                  title: 'Mises à jour',
-                  message: 'Aucune mise à jour disponible',
-                  detail: `Vous utilisez la dernière version de Carto (${app.getVersion()}).`,
-                  buttons: ['OK']
-                });
-              }
-            } catch (error) {
-              dialog.showMessageBox(mainWindow!, {
-                type: 'error',
-                title: 'Erreur',
-                message: 'Impossible de vérifier les mises à jour',
-                detail: `Une erreur s'est produite lors de la vérification.\n\n${String(error)}`,
-                buttons: ['OK']
-              });
-            }
-          }
-        },
-        { type: 'separator' },
-        {
-          label: 'À propos',
-          click: () => {
-            const iconPath = getIconPath();
-            const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : undefined;
-            dialog.showMessageBox(mainWindow!, {
-              type: 'info',
-              title: 'À propos de Carto',
-              message: 'Carto',
-              detail: `Version: ${app.getVersion()}\n\nÉditeur de cartes interactif avec données OpenStreetMap et export SVG/PNG/PDF.\n\nLicence: GPL-3.0\n\n© 2024-2025 Yann Barraud`,
-              icon: icon,
-              buttons: ['OK']
-            });
-          }
-        }
-      ]
+async function checkForUpdatesFromMenu() {
+  if (!app.isPackaged) {
+    dialog.showMessageBox(mainWindow!, {
+      type: 'info',
+      title: 'Mises à jour',
+      message: 'Mode développement',
+      detail: 'La vérification des mises à jour est désactivée en mode développement.',
+      buttons: ['OK']
+    });
+    return;
+  }
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    if (result?.updateInfo?.version && result.updateInfo.version !== app.getVersion()) {
+      const response = await dialog.showMessageBox(mainWindow!, {
+        type: 'info',
+        title: 'Mise à jour disponible',
+        message: `Version ${result.updateInfo.version} disponible`,
+        detail: `Une nouvelle version de Carto est disponible.\n\nVersion actuelle: ${app.getVersion()}\nNouvelle version: ${result.updateInfo.version}\n\nVoulez-vous télécharger la mise à jour ?`,
+        buttons: ['Télécharger', 'Plus tard'],
+        defaultId: 0
+      });
+      if (response.response === 0) {
+        autoUpdater.downloadUpdate();
+      }
+    } else {
+      dialog.showMessageBox(mainWindow!, {
+        type: 'info',
+        title: 'Mises à jour',
+        message: 'Aucune mise à jour disponible',
+        detail: `Vous utilisez la dernière version de Carto (${app.getVersion()}).`,
+        buttons: ['OK']
+      });
     }
-  ];
-
-  const menu = Menu.buildFromTemplate(template);
-  Menu.setApplicationMenu(menu);
+  } catch (error) {
+    dialog.showMessageBox(mainWindow!, {
+      type: 'error',
+      title: 'Erreur',
+      message: 'Impossible de vérifier les mises à jour',
+      detail: `Une erreur s'est produite lors de la vérification.\n\n${String(error)}`,
+      buttons: ['OK']
+    });
+  }
 }
+
+function showAbout() {
+  const iconPath = getIconPath();
+  const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : undefined;
+  dialog.showMessageBox(mainWindow!, {
+    type: 'info',
+    title: 'À propos de Carto',
+    message: 'Carto',
+    detail: `Version: ${app.getVersion()}\n\nÉditeur de cartes interactif avec données OpenStreetMap et export SVG/PNG/PDF.\n\nLicence: GPL-3.0\n\n© 2024-2025 Yann Barraud`,
+    icon: icon,
+    buttons: ['OK']
+  });
+}
+
+let helpWindow: BrowserWindow | null = null;
+
+// The help page, shipped with the application: offline and always that of the installed version
+function openHelp() {
+  if (helpWindow) {
+    helpWindow.focus();
+    return;
+  }
+  helpWindow = new BrowserWindow({
+    width: 900,
+    height: 800,
+    icon: getIconPath(),
+    title: 'Aide de Carto',
+    autoHideMenuBar: true,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  helpWindow.setMenu(null);
+  // Links of the help: web pages in the system browser, nothing replaces the help page
+  const openExternally = (url: string) => {
+    if (isExternalWebUrl(url)) shell.openExternal(url).catch(error => console.error('Error opening link:', error));
+  };
+  helpWindow.webContents.setWindowOpenHandler(({ url }) => {
+    openExternally(url);
+    return { action: 'deny' };
+  });
+  helpWindow.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+    openExternally(event.url);
+  });
+  helpWindow.loadFile(path.join(__dirname, '../../src/help/aide.html'));
+  helpWindow.on('closed', () => {
+    helpWindow = null;
+  });
+}
+
+let menuState: MenuState = INITIAL_MENU_STATE;
+
+function createMenu() {
+  const template = buildMenuTemplate(menuState, {
+    isPackaged: app.isPackaged,
+    send: (action) => mainWindow?.webContents.send('menu-action', action),
+    openHelp,
+    checkForUpdates: () => { checkForUpdatesFromMenu(); },
+    showAbout,
+  });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// The renderer says what can be done: the menu greys out the rest
+ipcMain.on('menu-state', (_event, value: unknown) => {
+  const state = parseMenuState(value);
+  if (!state || JSON.stringify(state) === JSON.stringify(menuState)) return;
+  menuState = state;
+  createMenu();
+});
 
 registerBatchHandlers(() => mainWindow);
 

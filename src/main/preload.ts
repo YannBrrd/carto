@@ -32,6 +32,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('install-update'),
   getAppVersion: () =>
     ipcRenderer.invoke('get-app-version'),
+  // Application menu: the state that greys out its items, and the commands it sends
+  setMenuState: (state: unknown) => ipcRenderer.send('menu-state', state),
+  onMenuAction: (callback: (action: string) => void) => {
+    const handler = (_event: unknown, action: string) => callback(action);
+    ipcRenderer.on('menu-action', handler);
+    return () => ipcRenderer.removeListener('menu-action', handler);
+  },
   onUpdateAvailable: (callback: (info: { version: string; releaseDate: string; releaseNotes: string }) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, info: { version: string; releaseDate: string; releaseNotes: string }) => callback(info);
     ipcRenderer.on('update-available', handler);
