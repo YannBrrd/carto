@@ -42,7 +42,8 @@ export interface UseExportReturn {
   // Setters
   setExportFormat: (format: ExportFormat) => void;
   // Actions
-  handleExport: () => Promise<void>;
+  // Exports in the given format, by default the selected one
+  handleExport: (format?: ExportFormat) => Promise<void>;
 }
 
 export function useExport(
@@ -298,8 +299,8 @@ export function useExport(
     }
   }, [multiZoneState.zones, options.borderColor, setStatusMessage]);
 
-  const handleExport = useCallback(async () => {
-    switch (exportFormat) {
+  const handleExport = useCallback(async (format: ExportFormat = exportFormat) => {
+    switch (format) {
       case 'svg':
         await exportSVG();
         break;

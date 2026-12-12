@@ -133,21 +133,31 @@ describe('MapEditor KML import', () => {
   const KML = `<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><Polygon><outerBoundaryIs><LinearRing>
     <coordinates>2.35,48.85 2.36,48.85 2.36,48.86 2.35,48.85</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></kml>`;
 
+  let menu: (action: string) => void = noop;
   function stubFile(result: object) {
     (window as any).electronAPI = {
       getPreference: async () => null,
       setPreference: async () => ({ success: true }),
       openKmlFile: async () => result,
+      setMenuState: noop,
+      onMenuAction: (callback: (action: string) => void) => { menu = callback; return noop; },
     };
   }
 
   async function openKml(onReplaceZones: (zones: any[]) => void) {
     const view = render(editor(idle, false, onReplaceZones));
     await settle();
-    fireEvent.click(view.getByText('Ouvrir un KML'));
+    act(() => menu('open-kml'));
     await settle();
     return view;
   }
+
+  it('is a menu command, not a button of the tools panel', async () => {
+    stubFile({ success: false });
+    const { queryByText } = render(editor(idle));
+    await settle();
+    expect(queryByText('Ouvrir un KML')).toBeNull();
+  });
 
   it('replaces the zones with the polygons of the file, once the user confirms', async () => {
     stubFile({ success: true, content: KML, fileName: 'secteur.kml' });
@@ -243,5 +253,112 @@ describe('MapEditor undo of the outline simplification', () => {
     act(() => editZone([[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], [48.854, 2.353], [48.855, 2.350]]));
     await settle();
     expect(queryByText('Annuler la simplification')).toBeNull();
+  });
+});
+
+describe('MapEditor application menu', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+  afterEach(() => {
+    delete (window as any).electronAPI;
+  });
+
+  function stubMenu(extra: object = {}) {
+    let menu: (action: string) => void = noop;
+    const setMenuState = vi.fn();
+    const setPreference = vi.fn(async () => ({ success: true }));
+    (window as any).electronAPI = {
+      getPreference: async () => null, setPreference, setMenuState,
+      onMenuAction: (callback: (action: string) => void) => { menu = callback; return noop; },
+      ...extra,
+    };
+    return { send: (action: string) => act(() => menu(action)), setMenuState, setPreference };
+  }
+
+  it('tells the menu what can be done', async () => {
+    const { setMenuState } = stubMenu();
+    render(editor(idle));
+    await settle();
+    expect(setMenuState).toHaveBeenLastCalledWith({
+      hasZones: true, canAddZone: true, hasActiveZone: true, canUndoSimplification: false, busy: false,
+      showPOI: true, showCompass: true,
+    });
+  });
+
+  it('switches the display options from the menu, which the panel no longer shows', async () => {
+    const { send, setMenuState, setPreference } = stubMenu();
+    const { queryByText } = render(editor(idle));
+    await settle();
+    for (const label of ['Afficher les icônes POI', 'Afficher la boussole', 'Effacer tout']) {
+      expect(queryByText(label)).toBeNull();
+    }
+    send('toggle-poi');
+    send('toggle-compass');
+    await settle();
+    expect(setMenuState).toHaveBeenLastCalledWith(expect.objectContaining({ showPOI: false, showCompass: false }));
+    expect(setPreference).toHaveBeenCalledWith('showPOI', false);
+  });
+
+  it('exports in the format of the menu item, which becomes the format of the panel', async () => {
+    const saveKml = vi.fn(async () => ({ success: true, path: '/tmp/zones.kml' }));
+    const { send, setPreference } = stubMenu({ saveKml });
+    const { getByDisplayValue } = render(editor(idle));
+    await settle();
+    send('export-kml');
+    await settle();
+    expect(saveKml).toHaveBeenCalledTimes(1);
+    expect(setPreference).toHaveBeenCalledWith('exportFormat', 'kml');
+    expect(getByDisplayValue('KML (zones)')).toBeTruthy();
+  });
+
+  it('opens the batch export from the menu only', async () => {
+    const { send } = stubMenu({ batch: { loadProfile: () => new Promise(() => {}) } });
+    const { queryByText, findByText } = render(editor(idle));
+    await settle();
+    expect(queryByText('Export par lot…')).toBeNull();
+    send('batch-export');
+    expect(await findByText('Export par lot')).toBeTruthy();
+  });
+
+  it('opens the batch export even when the tools panel is minimized', async () => {
+    const { send } = stubMenu({ batch: { loadProfile: () => new Promise(() => {}) } });
+    const { getByTitle, findByText } = render(editor(idle));
+    await settle();
+    fireEvent.click(getByTitle('Réduire'));
+    send('batch-export');
+    expect(await findByText('Export par lot')).toBeTruthy();
+  });
+
+  it('simplifies the selected zone from the menu', async () => {
+    const { send } = stubMenu();
+    const south = Array.from({ length: 20 }, (_, i) => [48.855 + (i % 2) * 1e-6, 2.356 - (i + 1) * 0.0003 * 0.95]);
+    const detailed = { ...zone, coordinates: [[48.857, 2.350], [48.857, 2.356], [48.855, 2.356], ...south, [48.855, 2.350]] };
+    const onUpdateZone = vi.fn();
+    render(editor(idle, false, noop, { ...multiZoneState, zones: [detailed] }, onUpdateZone));
+    await settle();
+    send('simplify-zone');
+    expect(onUpdateZone).toHaveBeenCalledWith('z1', expect.objectContaining({ coordinates: expect.any(Array) }));
+    expect(onUpdateZone.mock.calls[0][1].coordinates).toHaveLength(4);
+  });
+});
+
+describe('MapEditor drawing cancel', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+
+  it('cancels the zone being drawn with Escape, without clearing the other zones', async () => {
+    const onClearAllZones = vi.fn();
+    const { getByText, findByText } = render(
+      <MapEditor
+        renderStyle={MAPS_STYLE} previewStyle={MAPS_STYLE} isPreviewMode={false} multiZoneState={multiZoneState}
+        onReplaceZones={noop} onAddZone={noop} onUpdateZone={noop} onDeleteZone={noop} onSetActiveZone={noop} onUpdateContextBounds={noop}
+        onClearAllZones={onClearAllZones} colorOverrides={{ overrides: {} }} colorEditMode={idle} onApplyColorOverride={noop}
+      />,
+    );
+    await settle();
+    fireEvent.click(getByText('Nouvelle zone (1/5)'));
+    expect(getByText('Dessiner...')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(await findByText('Nouvelle zone (1/5)')).toBeTruthy();
+    expect(getByText('Dessin annulé.')).toBeTruthy();
+    expect(onClearAllZones).not.toHaveBeenCalled();
   });
 });

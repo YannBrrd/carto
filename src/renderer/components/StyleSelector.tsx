@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { StylePreset } from '../types';
+import { useMenuActions } from '../hooks/useAppMenu';
 
 interface StyleSelectorProps {
   presets: StylePreset[];
   activePresetId: string;
   hasUnsavedChanges: boolean;
   onSelectPreset: (presetId: string) => void;
-  onEditStyle: () => void;
   onSave: () => void;
   onSaveAs: (name: string) => void;
   onRevert: () => void;
@@ -18,7 +18,6 @@ const StyleSelector: React.FC<StyleSelectorProps> = ({
   activePresetId,
   hasUnsavedChanges,
   onSelectPreset,
-  onEditStyle,
   onSave,
   onSaveAs,
   onRevert,
@@ -29,6 +28,12 @@ const StyleSelector: React.FC<StyleSelectorProps> = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const activePreset = presets.find(p => p.id === activePresetId);
+
+  // Style menu: the dialogs live here
+  useMenuActions({
+    'save-style-as': () => setShowSaveDialog(true),
+    'delete-style': () => { if (activePreset && !activePreset.isBuiltIn) setShowDeleteConfirm(true); },
+  });
   const builtInPresets = presets.filter(p => p.isBuiltIn);
   const customPresets = presets.filter(p => !p.isBuiltIn);
 
@@ -80,49 +85,18 @@ const StyleSelector: React.FC<StyleSelectorProps> = ({
         )}
       </select>
 
-      <div className="style-selector-actions">
-        <button
-          type="button"
-          onClick={onEditStyle}
-          className="style-action-btn"
-        >
-          Modifier
-        </button>
-        {hasUnsavedChanges && activePreset && !activePreset.isBuiltIn && (
-          <button
-            type="button"
-            onClick={onSave}
-            className="style-action-btn primary"
-          >
-            Enregistrer
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setShowSaveDialog(true)}
-          className="style-action-btn"
-        >
-          Enregistrer sous...
-        </button>
-        {hasUnsavedChanges && (
-          <button
-            type="button"
-            onClick={onRevert}
-            className="style-action-btn secondary"
-          >
+      {hasUnsavedChanges && (
+        <div className="style-selector-actions">
+          {activePreset && !activePreset.isBuiltIn && (
+            <button type="button" onClick={onSave} className="style-action-btn primary">
+              Enregistrer
+            </button>
+          )}
+          <button type="button" onClick={onRevert} className="style-action-btn secondary">
             Annuler
           </button>
-        )}
-        {activePreset && !activePreset.isBuiltIn && (
-          <button
-            type="button"
-            onClick={() => setShowDeleteConfirm(true)}
-            className="style-action-btn danger"
-          >
-            Supprimer
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Save As Dialog */}
       {showSaveDialog && (

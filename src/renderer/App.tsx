@@ -12,6 +12,7 @@ import { migrateStyle } from './presets/migrateStyle';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
 import { useOfflineFile } from './hooks/useOfflineFile';
+import { useMenuActions, useMenuState } from './hooks/useAppMenu';
 import { DEFAULT_FONT_FAMILY } from './constants/fonts';
 
 const STORAGE_KEY = 'carto-custom-styles';
@@ -326,6 +327,7 @@ const App: React.FC = () => {
 
   // Update notification state
   const [updateAvailable, setUpdateAvailable] = useState<UpdateInfo | null>(null);
+  const [showReleaseNotes, setShowReleaseNotes] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [updateDownloaded, setUpdateDownloaded] = useState(false);
@@ -433,6 +435,18 @@ const App: React.FC = () => {
     setIsStyleModalOpen(true);
   };
 
+  useMenuActions({
+    // Opening it again would drop the changes being made
+    'edit-style': () => { if (!isStyleModalOpen) handleEditStyle(); },
+    'edit-rules': () => setIsRuleEditorOpen(true),
+    'open-osm': handleSelectOfflineFile,
+    'toggle-offline': () => { if (!isLoadingOfflineFile) handleToggleOfflineMode(!offlineMode.enabled); },
+  });
+  useMenuState({
+    canDeleteStyle: !(presets.find(p => p.id === activePresetId)?.isBuiltIn ?? true),
+    offlineMode: offlineMode.enabled,
+  });
+
   // Cancel style editing
   const handleCancelStyle = () => {
     setPendingStyle(cloneStyle(workingStyle));
@@ -521,6 +535,13 @@ const App: React.FC = () => {
     }
   };
 
+  // Notes of the release to install, as plain text (converted in the main process)
+  const releaseNotesButton = updateAvailable?.releaseNotes ? (
+    <button className="update-btn notes" onClick={() => setShowReleaseNotes(!showReleaseNotes)} aria-expanded={showReleaseNotes}>
+      {showReleaseNotes ? 'Masquer les nouveautés' : 'Nouveautés'}
+    </button>
+  ) : null;
+
   return (
     <div className="app">
       {/* Update notification banner */}
@@ -540,6 +561,7 @@ const App: React.FC = () => {
                 <button className="update-btn install" onClick={handleInstallUpdate}>
                   Redémarrer et installer
                 </button>
+                {releaseNotesButton}
               </>
             ) : isDownloading ? (
               <>
@@ -554,9 +576,13 @@ const App: React.FC = () => {
                 <button className="update-btn download" onClick={handleDownloadUpdate}>
                   Télécharger
                 </button>
+                {releaseNotesButton}
               </>
             )}
           </div>
+          {showReleaseNotes && updateAvailable.releaseNotes && (
+            <div className="update-release-notes">{updateAvailable.releaseNotes}</div>
+          )}
           {!isDownloading && !updateDownloaded && (
             <button className="update-btn dismiss" onClick={handleDismissUpdate}>
               ✕
@@ -587,29 +613,11 @@ const App: React.FC = () => {
                 activePresetId={activePresetId}
                 hasUnsavedChanges={hasUnsavedChanges}
                 onSelectPreset={handleSelectPreset}
-                onEditStyle={handleEditStyle}
                 onSave={handleSave}
                 onSaveAs={handleSaveAs}
                 onRevert={handleRevert}
                 onDeletePreset={handleDeletePreset}
               />
-              <button
-                className="rule-editor-btn"
-                onClick={() => setIsRuleEditorOpen(true)}
-                style={{
-                  marginTop: '10px',
-                  width: '100%',
-                  padding: '8px 12px',
-                  background: '#7c3aed',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                }}
-              >
-                Éditeur de Règles Avancé
-              </button>
 
               <ColorEditToolbar
                 disabled={multiZoneState.zones.length === 0}
@@ -619,14 +627,15 @@ const App: React.FC = () => {
                 overrideCount={Object.keys(colorOverrides.overrides).length}
               />
 
-              <OfflineModePanel
+              {/* Turned on from the menu (Fichier › Mode hors-ligne): shows the file */}
+              {offlineMode.enabled && <OfflineModePanel
                 offlineMode={offlineMode}
                 onToggleOfflineMode={handleToggleOfflineMode}
                 onSelectFile={handleSelectOfflineFile}
                 onClearFile={handleClearOfflineFile}
                 isLoading={isLoadingOfflineFile}
                 loadError={offlineLoadError}
-              />
+              />}
             </div>
           )}
         </div>

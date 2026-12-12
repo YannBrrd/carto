@@ -1,3 +1,4 @@
+import type { MenuAction, MenuState } from '../main/menuActions';
 import type { CliBatchApi } from './batch/cliBatch';
 // Railway types with a style of their own; 'tunnel' styles every underground railway
 export type RailwayKey = 'rail' | 'lightRail' | 'tram' | 'subway' | 'tunnel';
@@ -192,6 +193,7 @@ export interface OfflineModeState {
 export interface UpdateInfo {
   version: string;
   releaseDate?: string;
+  // Plain text, one line per paragraph or list item (releaseNotesText)
   releaseNotes?: string;
 }
 
@@ -279,6 +281,8 @@ declare global {
       }>;
       installUpdate: () => void;
       getAppVersion: () => Promise<string>;
+      setMenuState: (state: Partial<MenuState>) => void;
+      onMenuAction: (callback: (action: MenuAction) => void) => () => void;
       onUpdateAvailable: (callback: (info: UpdateInfo) => void) => () => void;
       onUpdateNotAvailable: (callback: () => void) => () => void;
       onUpdateDownloadProgress: (callback: (progress: UpdateProgress) => void) => () => void;
