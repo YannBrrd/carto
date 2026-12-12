@@ -1,5 +1,6 @@
 /**
- * Reading of a local .osm file, for the file dialog and for the file reloaded at startup
+ * Reading of a local .osm file, for the file dialog and for the file reloaded at startup,
+ * and of a .kml file of zones
  */
 
 import { promises as fs } from 'fs';
@@ -15,9 +16,15 @@ export interface OsmFileResult {
 
 const OSM_EXTENSIONS = ['.osm', '.xml'];
 
-export async function readOsmFile(filePath: string): Promise<OsmFileResult> {
-  if (typeof filePath !== 'string' || !OSM_EXTENSIONS.includes(path.extname(filePath).toLowerCase())) {
-    return { success: false, error: 'Seuls les fichiers .osm ou .xml sont pris en charge.' };
+export const readOsmFile = (filePath: string) =>
+  readTextFile(filePath, OSM_EXTENSIONS, 'Seuls les fichiers .osm ou .xml sont pris en charge.');
+
+export const readKmlFile = (filePath: string) =>
+  readTextFile(filePath, ['.kml'], 'Seuls les fichiers .kml sont pris en charge.');
+
+async function readTextFile(filePath: string, extensions: string[], wrongTypeError: string): Promise<OsmFileResult> {
+  if (typeof filePath !== 'string' || !extensions.includes(path.extname(filePath).toLowerCase())) {
+    return { success: false, error: wrongTypeError };
   }
   try {
     const content = await fs.readFile(filePath, 'utf-8');

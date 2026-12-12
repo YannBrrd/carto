@@ -52,7 +52,7 @@ Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsc
 - PBF extracts (`src/main/osm/`): `pbfFile.ts` decodes blocks (minimal protobuf reader, raw and zlib blobs, no dependency); `osmExtract.ts` (`buildOsmStore`) reads the file in four passes (multipolygons, nodes in the territory bounds, ways touching them, outside nodes of the kept ways) into typed arrays with shared tag sets and a grid index, and answers each territory as the Overpass query of its bounds would (`>;` included). The tag filter is `OSM_FILTER` (`osmData.ts`), the one the Overpass query is built from, sent by the renderer. The runner calls `prepare` with the bounds of the territories to export before the first one, and `close` at the end. Test PBF files are written by `src/main/osm/testing/pbfWriter.ts` (excluded from the build)
 
 **IPC Pattern:**
-- Main process exposes `save-svg`, `save-png`, `save-jpeg`, `save-pdf`, `save-pdf-buffer`, `save-kml`, `save-kml-beside`, `open-osm-file`, `read-osm-file` (the file of last time, at startup) and update handlers in `main.ts`, and the `batch-*` handlers in `batchMain.ts` (`window.electronAPI.batch`: relative paths with `/`, never outside the chosen folders)
+- Main process exposes `save-svg`, `save-png`, `save-jpeg`, `save-pdf`, `save-pdf-buffer`, `save-kml`, `save-kml-beside`, `open-osm-file`, `open-kml-file`, `read-osm-file` (the file of last time, at startup) and update handlers in `main.ts`, and the `batch-*` handlers in `batchMain.ts` (`window.electronAPI.batch`: relative paths with `/`, never outside the chosen folders)
 - Preload script (`preload.ts`) creates the `window.electronAPI` bridge
 - Renderer calls e.g. `window.electronAPI.saveSvg()` for file operations
 - Window interface extended in `types.ts`
@@ -105,7 +105,7 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/renderer/utils/geoPdf.ts` | PDF image placement and GeoPDF viewport (ISO 32000-2 measure dictionary, WGS 84) |
 | `src/renderer/utils/basemap.ts` | CARTO tile URLs with the user's API key (`cartoTileUrl`) |
 | `src/renderer/utils/kml.ts` | KML 2.2 export of the zones (counterclockwise closed rings, border color) |
-| `src/renderer/utils/kmlReader.ts` | Territory KML → zones (`readTerritoryKml`, batch export): every polygon is a zone; a file with no polygon, more than `MAX_ZONES`, invalid coordinates, a degenerate polygon or holes is rejected as a whole, with a reason code and a French message |
+| `src/renderer/utils/kmlReader.ts` | Territory KML → zones (`readTerritoryKml`, batch export and KML import of the editor): every polygon is a zone; a file with no polygon, more than `MAX_ZONES`, invalid coordinates, a degenerate polygon or holes is rejected as a whole, with a reason code and a French message |
 | `src/renderer/components/BatchExportModal.tsx` | Batch export window: folders (remembered), formats, overwrite, progress, cancel, report, profile saved for the command line |
 | `src/renderer/utils/rasterExport.ts` | SVG to canvas, PNG/JPEG/GeoPDF encodings and the size limit search (`bestUnderLimit`, `encodePngUnderLimit`), shared by `useExport` and the batch. The PNG search measures reductions of the full-scale image and draws the SVG again only at the scale kept: reductions are faster but soften small labels, so they are never saved |
 | `src/renderer/batch/batchRunner.ts` | `runBatch` (skip done, one retry of the data after a pause, 2 s between downloads, cancel), `outputPath`, `reportCsv`, `summarizeBatch` |
@@ -180,6 +180,7 @@ setStatusMessage("Impossible de récupérer les données OSM. Veuillez réessaye
 - PNG and JPEG (raster, 2x resolution, optional size limit)
 - PDF (document with auto-orientation), georeferenced: a viewport over the selected bounds maps its corners to WGS 84 (GPTS/LPTS). Inside the bounds the export is linear in latitude and longitude (`projectInFrame`), which is how GeoPDF readers interpolate; checked with GDAL
 - KML of the zones (no map data), named "Zone n" after their position
+- A KML file can be opened in the editor ("Ouvrir un KML", `readTerritoryKml`): its polygons replace the zones after confirmation, with fresh ids so the overrides of the replaced zones go (`importedZoneState`); a rejected file changes nothing
 - Batch export of a tree of territory KML files, from the application or the command line (see Architecture)
 - Any map export can also write that KML beside the exported file, with the same name (`kmlAlongside` export option, `finishMapExport` in `useExport.ts`): no second dialog, an existing KML is replaced only after confirmation (`companionFile.ts`, `save-kml-beside`)
 

@@ -6,7 +6,7 @@ import ColorEditToolbar from './components/ColorEditToolbar';
 import OfflineModePanel from './components/OfflineModePanel';
 import { RuleEditor } from './components/RuleEditor';
 import { RenderStyle, StylePreset, ColorOverridesState, ColorEditMode, ElementCategory, UpdateInfo, MultiZoneState, Zone } from './types';
-import { calculateContextBounds, MAX_ZONES, generateZoneId } from './utils/zoneUtils';
+import { calculateContextBounds, MAX_ZONES, generateZoneId, importedZoneState } from './utils/zoneUtils';
 import { DEFAULT_PRESETS, MAPS_STYLE } from './presets/defaultPresets';
 import { migrateStyle } from './presets/migrateStyle';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
@@ -246,6 +246,10 @@ const App: React.FC = () => {
       contextBounds: null,
       contextBoundsLocked: false,
     });
+  }, []);
+
+  const handleReplaceZones = useCallback((zones: Zone[]) => {
+    setMultiZoneState(importedZoneState(zones));
   }, []);
 
   // Color override state (individual element coloring) - NOT persisted
@@ -638,6 +642,7 @@ const App: React.FC = () => {
           onSetActiveZone={handleSetActiveZone}
           onUpdateContextBounds={handleUpdateContextBounds}
           onClearAllZones={handleClearAllZones}
+          onReplaceZones={handleReplaceZones}
           colorOverrides={colorOverrides}
           colorEditMode={colorEditMode}
           onApplyColorOverride={handleApplyColorOverride}

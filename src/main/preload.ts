@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('open-osm-file'),
   readOsmFile: (filePath: string) =>
     ipcRenderer.invoke('read-osm-file', filePath),
+  openKmlFile: () =>
+    ipcRenderer.invoke('open-kml-file'),
   // Auto-update API
   checkForUpdates: () =>
     ipcRenderer.invoke('check-for-updates'),

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { mergeZoneRings } from './zoneUtils';
+import L from 'leaflet';
+import { mergeZoneRings, importedZoneState } from './zoneUtils';
 import { Zone } from '../types';
 
 const square = (id: string, south: number, west: number, size: number): Zone => ({
@@ -23,5 +24,24 @@ describe('mergeZoneRings', () => {
 
   it('ignores zones without at least three points', () => {
     expect(mergeZoneRings([{ id: 'a', type: 'Polygon', coordinates: [[0, 0], [1, 1]] }])).toEqual([]);
+  });
+});
+
+describe('importedZoneState', () => {
+  const withBounds = (zone: Zone): Zone => ({ ...zone, bounds: L.latLngBounds(zone.coordinates.map(([lat, lng]) => L.latLng(lat, lng))) });
+
+  it('replaces the zones with the imported ones, none active, the context around all of them', () => {
+    const state = importedZoneState([withBounds(square('kml-zone-1', 0, 0, 1)), withBounds(square('kml-zone-2', 2, 2, 1))]);
+    expect(state.zones.map(zone => zone.coordinates)).toEqual([square('a', 0, 0, 1).coordinates, square('b', 2, 2, 1).coordinates]);
+    expect(state.activeZoneId).toBeNull();
+    expect(state.contextBoundsLocked).toBe(false);
+    expect(state.contextBounds.contains(L.latLngBounds([0, 0], [3, 3]))).toBe(true);
+  });
+
+  it('gives fresh ids, so the overrides of the replaced zones go even when the same file is opened again', () => {
+    const file = [withBounds(square('kml-zone-1', 0, 0, 1))];
+    const [first, second] = [importedZoneState(file), importedZoneState(file)];
+    expect(first.zones[0].id).not.toBe('kml-zone-1');
+    expect(first.zones[0].id).not.toBe(second.zones[0].id);
   });
 });
