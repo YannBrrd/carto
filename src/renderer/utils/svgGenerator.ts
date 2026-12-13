@@ -13,7 +13,7 @@ import {
 import { getRoadWeight, getRailwayWeight, RoadWeight, ROAD_DRAW_ORDER } from './roadWeights';
 import { getDashArray, getCasingDashArray, isCasingHidden } from './lineStyles';
 import {
-  collectFeatures, areaLabels, getPOIIcon, AreaFeature, LineFeature, LatLon,
+  collectFeatures, areaLabels, getPOIIcon, houseNumbers as collectHouseNumbers, AreaFeature, LineFeature, LatLon,
   LANDUSE_DRAW_ORDER, NATURAL_DRAW_ORDER, BUILDING_DRAW_ORDER,
 } from './features';
 
@@ -571,6 +571,7 @@ export function generateSVG(
     exteriorOverlayOpacity: exportOptions.exteriorOverlayOpacity ?? 0.3,
     showPOI: exportOptions.showPOI ?? true,
     showCompass: exportOptions.showCompass ?? true,
+    showHouseNumbers: exportOptions.showHouseNumbers ?? true,
   };
 
   // Get bounds from contextBounds or first zone
@@ -605,12 +606,10 @@ export function generateSVG(
 
   // Collect house numbers
   const houseNumbers: { x: number; y: number; number: string }[] = [];
-  for (const node of osmData.elements) {
-    const houseNumber = node.type === 'node' ? node.tags?.['addr:housenumber'] : undefined;
-    if (!houseNumber) continue;
-    const point = project([node.lat, node.lon]);
+  for (const hn of options.showHouseNumbers ? collectHouseNumbers(osmData) : []) {
+    const point = project([hn.lat, hn.lon]);
     // Only include house numbers within bounds
-    if (inSvg(point)) houseNumbers.push({ ...point, number: houseNumber });
+    if (inSvg(point)) houseNumbers.push({ ...point, number: hn.number });
   }
 
   // Names of the drawn parks, woods, water bodies and beaches

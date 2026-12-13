@@ -158,3 +158,25 @@ describe('useOSMOverlay', () => {
     expect(hook.result.current.layerMapRef.current.get(100)).toHaveLength(2);
   });
 });
+
+describe('useOSMOverlay house numbers', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('hides and shows the house numbers of the offline overlay in place', () => {
+    const osmData = { elements: [...data().elements, { type: 'node', id: 4, lat: 48.8565, lon: 2.352, tags: { 'addr:housenumber': '12' } }] };
+    const map = fakeMap();
+    const style = structuredClone(MAPS_STYLE);
+    const hook = renderHook(({ show }: { show: boolean }) => useOSMOverlay(
+      map, osmData, style, objectFingerprint(style as any), undefined, true, false, handleClick, show,
+    ), { initialProps: { show: false } });
+    settle();
+    const overlay = hook.result.current.osmOverlay!;
+    const marker = overlay.getLayers().find((layer: any) => layer.houseNumber === '12') as L.Marker;
+    expect(marker.options.opacity).toBe(0);
+
+    hook.rerender({ show: true });
+    expect(hook.result.current.osmOverlay).toBe(overlay);
+    expect(marker.options.opacity).toBe(1);
+  });
+});

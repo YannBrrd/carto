@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  houseNumbers,
   classifyWay, editCategoryOf, areaLabelTypeOf, getBuildingStyleKey, getPOIIcon, collectFeatures, areaLabels,
   editableFeatures, LANDUSE_DRAW_ORDER, NATURAL_DRAW_ORDER, BUILDING_DRAW_ORDER, AREA_TAGS,
 } from './features';
@@ -281,5 +282,38 @@ describe('AREA_TAGS', () => {
     expect(AREA_TAGS.landuse).toEqual(expect.arrayContaining(['forest', 'residential', 'retail', 'meadow', 'reservoir']));
     expect(AREA_TAGS.leisure).toEqual(['park', 'garden', 'playground', 'pitch']);
     expect(AREA_TAGS.waterway).toEqual(['riverbank', 'dock']);
+  });
+});
+
+describe('houseNumbers', () => {
+  it('takes address nodes and the center of numbered buildings', () => {
+    const data = {
+      elements: [
+        { type: 'node', id: 1, lat: 0, lon: 0 },
+        { type: 'node', id: 2, lat: 0, lon: 2 },
+        { type: 'node', id: 3, lat: 2, lon: 2 },
+        { type: 'node', id: 4, lat: 2, lon: 0 },
+        { type: 'node', id: 5, lat: 5, lon: 5, tags: { 'addr:housenumber': '3' } },
+        { type: 'way', id: 10, nodes: [1, 2, 3, 4, 1], tags: { building: 'yes', 'addr:housenumber': '7' } },
+        { type: 'way', id: 11, nodes: [1, 2, 3, 4, 1], tags: { building: 'yes' } },
+      ],
+    };
+    expect(houseNumbers(data)).toEqual([
+      { lat: 5, lon: 5, number: '3' },
+      { lat: 1, lon: 1, number: '7' },
+    ]);
+  });
+
+  it('leaves out the number of a building that has an address node with that number inside', () => {
+    const square = [
+      { type: 'node', id: 1, lat: 0, lon: 0 }, { type: 'node', id: 2, lat: 0, lon: 2 },
+      { type: 'node', id: 3, lat: 2, lon: 2 }, { type: 'node', id: 4, lat: 2, lon: 0 },
+    ];
+    const building = { type: 'way', id: 10, nodes: [1, 2, 3, 4, 1], tags: { building: 'yes', 'addr:housenumber': '7' } };
+    const inside = { elements: [...square, { type: 'node', id: 5, lat: 0.5, lon: 0.5, tags: { 'addr:housenumber': '7' } }, building] };
+    expect(houseNumbers(inside)).toEqual([{ lat: 0.5, lon: 0.5, number: '7' }]);
+    // Same number elsewhere (another street): both stay
+    const outside = { elements: [...square, { type: 'node', id: 5, lat: 5, lon: 5, tags: { 'addr:housenumber': '7' } }, building] };
+    expect(houseNumbers(outside)).toHaveLength(2);
   });
 });

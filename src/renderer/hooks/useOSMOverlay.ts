@@ -24,7 +24,8 @@ export function useOSMOverlay(
   colorOverrides: ColorOverridesState | undefined,
   useOfflineMode: boolean,
   showPOI: boolean,
-  handleElementClick: (wayId: number, category: ElementCategory) => boolean
+  handleElementClick: (wayId: number, category: ElementCategory) => boolean,
+  showHouseNumbers = true
 ): UseOSMOverlayReturn {
   const [osmOverlay, setOsmOverlay] = useState<L.LayerGroup | null>(null);
 
@@ -150,6 +151,14 @@ export function useOSMOverlay(
       }
     });
   }, [showPOI, osmOverlay]);
+
+  // House number visibility (offline mode only draws them), same in-place toggle
+  useEffect(() => {
+    if (!osmOverlay) return;
+    osmOverlay.eachLayer((layer: L.Layer) => {
+      if ((layer as any).houseNumber !== undefined && layer instanceof L.Marker) layer.setOpacity(showHouseNumbers ? 1 : 0);
+    });
+  }, [showHouseNumbers, osmOverlay]);
 
   // Separate effect for style updates (in-place, no full rebuild)
   // Optimized to only update affected layers when only colorOverrides changed

@@ -25,6 +25,7 @@ export interface ExportOptions {
   maxExportSizeEnabled: boolean;
   maxExportSizeKB: number;
   minQualityPercent: number; // 10-100: minimum quality/scale when size limiting is enabled
+  showHouseNumbers: boolean;
   kmlAlongside: boolean; // Also write the zones as KML beside the exported map
 }
 
@@ -115,6 +116,7 @@ export function useExport(
       exteriorOverlayOpacity: options.exteriorOverlayOpacity,
       showPOI: options.showPOI,
       showCompass: options.showCompass,
+      showHouseNumbers: options.showHouseNumbers,
     }, colorOverrides);
     // Same bounds and map state as the SVG
     return { svg, frame: exportFrame(bounds, map) };
