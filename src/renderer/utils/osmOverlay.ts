@@ -6,7 +6,7 @@ import { getOverlayLayerStyle, OverlayLayerMeta } from './overlayStyle';
 import { getRoadWeight, getRailwayWeight, ROAD_DRAW_ORDER } from './roadWeights';
 import { getFontFamilyCSS } from '../constants/fonts';
 import {
-  collectFeatures, editCategoryOf, getPOIIcon, AreaFeature, LANDUSE_DRAW_ORDER, NATURAL_DRAW_ORDER, BUILDING_DRAW_ORDER,
+  collectFeatures, editCategoryOf, getPOIIcon, houseNumbers, AreaFeature, LANDUSE_DRAW_ORDER, NATURAL_DRAW_ORDER, BUILDING_DRAW_ORDER,
 } from './features';
 
 // Map pane of POI icons, created by the caller
@@ -189,11 +189,9 @@ export function createOSMOverlay(
   // House numbers (only in offline mode to avoid duplicates with Carto tile labels),
   // tagged with their number so in-place restyles can redraw them
   if (showLabels) {
-    for (const node of osmData.elements) {
-      const houseNumber = node.type === 'node' ? node.tags?.['addr:housenumber'] : undefined;
-      if (!houseNumber) continue;
-      const marker = L.marker([node.lat, node.lon], { icon: houseNumberIcon(houseNumber, style), interactive: false, keyboard: false });
-      (marker as any).houseNumber = houseNumber;
+    for (const { lat, lon, number } of houseNumbers(osmData)) {
+      const marker = L.marker([lat, lon], { icon: houseNumberIcon(number, style), interactive: false, keyboard: false });
+      (marker as any).houseNumber = number;
       marker.addTo(layerGroup);
     }
   }

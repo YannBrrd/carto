@@ -133,6 +133,7 @@ export interface ExportOptions {
   exteriorOverlayOpacity: number; // Opacity of exterior overlay (0-1)
   showPOI: boolean;         // Show POI icons on map and in export
   showCompass: boolean;     // Show north compass indicator
+  showHouseNumbers?: boolean; // Write house numbers in the export (default: true)
   maxExportSizeKB?: number; // Maximum export size in KB for PNG/PDF (optional)
 }
 

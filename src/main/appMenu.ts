@@ -107,6 +107,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
         ] as MenuItemConstructorOptions[]),
         toggle('Icônes POI', 'toggle-poi', state.showPOI),
         toggle('Boussole', 'toggle-compass', state.showCompass),
+        toggle('Numéros des bâtiments', 'toggle-house-numbers', state.showHouseNumbers),
         { type: 'separator' },
         { role: 'resetZoom', label: 'Zoom par défaut' },
         { role: 'zoomIn', label: 'Zoom avant' },

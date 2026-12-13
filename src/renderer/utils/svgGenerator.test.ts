@@ -726,3 +726,15 @@ describe('projectionAtZoom', () => {
     expect(() => projectionAtZoom(Number.POSITIVE_INFINITY)).toThrow();
   });
 });
+
+describe('generateSVG house numbers', () => {
+  const withNumber = {
+    elements: [...osmData.elements, { type: 'node', id: 7, lat: 48.8573, lon: 2.3508, tags: { 'addr:housenumber': '12' } }],
+  };
+  const options = { forceAllLabels: false, borderColor: '#000000', exteriorOverlay: true, exteriorOverlayOpacity: 0.3, showPOI: true, showCompass: true };
+
+  it('writes house numbers by default and leaves them out when disabled', () => {
+    expect(generateSVG(withNumber, [zone], null, baseStyle(), map, options)).toContain('class="housenumber"');
+    expect(generateSVG(withNumber, [zone], null, baseStyle(), map, { ...options, showHouseNumbers: false })).not.toContain('class="housenumber"');
+  });
+});

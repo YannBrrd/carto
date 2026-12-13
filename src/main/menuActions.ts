@@ -8,7 +8,7 @@ export const MENU_ACTIONS = [
   'export-svg', 'export-png', 'export-jpeg', 'export-pdf', 'export-kml', 'batch-export',
   'new-zone', 'simplify-zone', 'undo-simplification', 'clear-zones',
   'edit-style', 'edit-rules', 'save-style-as', 'delete-style',
-  'toggle-offline', 'toggle-poi', 'toggle-compass',
+  'toggle-offline', 'toggle-poi', 'toggle-compass', 'toggle-house-numbers',
 ] as const;
 
 export type MenuAction = typeof MENU_ACTIONS[number];
@@ -26,11 +26,12 @@ export interface MenuState {
   offlineMode: boolean;
   showPOI: boolean;
   showCompass: boolean;
+  showHouseNumbers: boolean;
 }
 
 export const INITIAL_MENU_STATE: MenuState = {
   hasZones: false, canAddZone: true, hasActiveZone: false, canUndoSimplification: false, busy: false,
-  canDeleteStyle: false, offlineMode: false, showPOI: true, showCompass: true,
+  canDeleteStyle: false, offlineMode: false, showPOI: true, showCompass: true, showHouseNumbers: true,
 };
 
 /**

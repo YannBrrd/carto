@@ -116,6 +116,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
   // Destructure export options for convenience
   const { forceAllLabels, exteriorOverlay, exteriorOverlayOpacity, maxExportSizeEnabled, maxExportSizeKB, minQualityPercent } = persistedOptions;
   const kmlAlongside = persistedOptions.kmlAlongside ?? false; // absent from older saved options
+  const showHouseNumbers = persistedOptions.showHouseNumbers ?? true;
 
   // Update individual export option
   const updateExportOption = useCallback(<K extends keyof PersistedExportOptions>(
@@ -287,7 +288,8 @@ const MapEditor: React.FC<MapEditorProps> = ({
     colorOverrides,
     useOfflineMode,
     showPOI,
-    handleElementClick
+    handleElementClick,
+    showHouseNumbers
   );
 
   // Context rectangle hook
@@ -304,8 +306,9 @@ const MapEditor: React.FC<MapEditorProps> = ({
     maxExportSizeEnabled,
     maxExportSizeKB,
     minQualityPercent,
+    showHouseNumbers,
     kmlAlongside,
-  }), [forceAllLabels, exportBorderColor, exteriorOverlay, exteriorOverlayOpacity, showPOI, showCompass, maxExportSizeEnabled, maxExportSizeKB, minQualityPercent, kmlAlongside]);
+  }), [forceAllLabels, exportBorderColor, exteriorOverlay, exteriorOverlayOpacity, showPOI, showCompass, maxExportSizeEnabled, maxExportSizeKB, minQualityPercent, showHouseNumbers, kmlAlongside]);
 
   // Export hook
   const {
@@ -769,6 +772,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
     'clear-zones': () => { if (!busy) clearDrawing(); },
     'toggle-poi': () => setShowPOI(!showPOI),
     'toggle-compass': () => setShowCompass(!showCompass),
+    'toggle-house-numbers': () => updateExportOption('showHouseNumbers', !showHouseNumbers),
   });
   useMenuState({
     hasZones: multiZoneState.zones.length > 0,
@@ -778,6 +782,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
     busy,
     showPOI,
     showCompass,
+    showHouseNumbers,
   });
 
   const handleLocationSelect = (lat: number, lon: number, displayName: string, boundingbox?: [number, number, number, number]) => {
@@ -949,6 +954,16 @@ const MapEditor: React.FC<MapEditorProps> = ({
                 style={{ cursor: 'pointer' }}
               />
               Forcer tous les noms de rues
+            </label>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', fontSize: '13px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={showHouseNumbers}
+                onChange={(e) => updateExportOption('showHouseNumbers', e.target.checked)}
+                style={{ cursor: 'pointer' }}
+              />
+              Numéros des bâtiments
             </label>
 
             <label style={{

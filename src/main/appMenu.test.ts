@@ -98,10 +98,11 @@ describe('buildMenuTemplate help', () => {
 
 describe('buildMenuTemplate options', () => {
   it('ticks the display options and the offline mode from the state', () => {
-    const template = buildMenuTemplate(state({ offlineMode: true, showPOI: false, showCompass: true }), deps());
+    const template = buildMenuTemplate(state({ offlineMode: true, showPOI: false, showCompass: true, showHouseNumbers: false }), deps());
     expect(find(template, 'Mode hors-ligne')).toMatchObject({ type: 'checkbox', checked: true });
     expect(find(template, 'Icônes POI')).toMatchObject({ type: 'checkbox', checked: false });
     expect(find(template, 'Boussole')).toMatchObject({ type: 'checkbox', checked: true });
+    expect(find(template, 'Numéros des bâtiments')).toMatchObject({ type: 'checkbox', checked: false });
   });
 
   it('offers to delete a custom style only', () => {

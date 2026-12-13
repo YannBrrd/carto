@@ -73,6 +73,7 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | Tunnels and underground ways | `isUnderground`, `resolveHighwayStyle`, `resolveWaterwayStyle`, `resolveRailwayStyle` (`styleResolvers.ts`) |
 | Labels and fonts | `areaLabels` (`features.ts`), `resolveLabelStyle`, `resolveFontFamily` (`styleResolvers.ts`) |
 | POI icons | `getPOIIcon` (`features.ts`) |
+| House numbers (address nodes and numbered buildings) | `houseNumbers` (`features.ts`) |
 | Zone outlines | `mergeZoneRings` (`zoneUtils.ts`) |
 
 **Rules:**

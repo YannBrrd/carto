@@ -7,7 +7,7 @@
 import { ElementCategory, RailwayKey, RenderStyle } from '../types';
 import { getHighwayStyleKey } from './roadWeights';
 import { getWaterwayStyleKey, getRailwayStyleKey, RAILWAY_TYPES, WATERWAY_TYPES } from './styleResolvers';
-import { buildNodeMap, resolveMultipolygons, findContainedInnerRings } from './geometry';
+import { buildNodeMap, resolveMultipolygons, findContainedInnerRings, isPointInPolygon } from './geometry';
 
 type Tags = Record<string, string | undefined>;
 
@@ -404,6 +404,35 @@ export function areaLabels(features: MapFeatures): AreaLabel[] {
     if (type && name) labels.push({ ...areaCenter(area), name, type });
   }
   return labels;
+}
+
+export interface HouseNumber {
+  lat: number;
+  lon: number;
+  number: string;
+}
+
+// House numbers: address nodes, and drawn buildings that carry their number at their center
+// unless an address node with that number already lies inside them
+export function houseNumbers(osmData: { elements: any[] }): HouseNumber[] {
+  const numbers: HouseNumber[] = [];
+  const nodesByNumber = new Map<string, HouseNumber[]>();
+  for (const el of osmData.elements) {
+    const number = el.type === 'node' ? el.tags?.['addr:housenumber'] : undefined;
+    if (!number) continue;
+    const point = { lat: el.lat, lon: el.lon, number };
+    numbers.push(point);
+    nodesByNumber.set(number, [...(nodesByNumber.get(number) ?? []), point]);
+  }
+  const features = collectFeatures(osmData);
+  for (const building of BUILDING_DRAW_ORDER.flatMap(key => features.building[key])) {
+    const number = building.tags['addr:housenumber'];
+    if (!number) continue;
+    const inside = (nodesByNumber.get(number) ?? [])
+      .some(point => building.polygons.some(polygon => isPointInPolygon(point, polygon[0])));
+    if (!inside) numbers.push({ ...areaCenter(building), number });
+  }
+  return numbers;
 }
 
 export interface EditableFeature {

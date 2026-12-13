@@ -280,7 +280,7 @@ describe('MapEditor application menu', () => {
     await settle();
     expect(setMenuState).toHaveBeenLastCalledWith({
       hasZones: true, canAddZone: true, hasActiveZone: true, canUndoSimplification: false, busy: false,
-      showPOI: true, showCompass: true,
+      showPOI: true, showCompass: true, showHouseNumbers: true,
     });
   });
 

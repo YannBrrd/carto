@@ -37,6 +37,7 @@ const options: ExportOptions = {
   maxExportSizeEnabled: false,
   maxExportSizeKB: 500,
   minQualityPercent: 25,
+  showHouseNumbers: true,
   kmlAlongside: false,
 };
 
