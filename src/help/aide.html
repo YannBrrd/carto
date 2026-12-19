@@ -178,12 +178,12 @@
       <p>Un assistant IA compatible MCP (Model Context Protocol), comme Claude, Gemini CLI, Cursor ou ChatGPT, peut piloter Carto : chercher un lieu, placer la carte, définir les zones, choisir le style, activer les options d’affichage et exporter. Vous voyez chaque action sur la carte.</p>
       <ol>
         <li><span class="menu">Fichier › Copier la configuration MCP</span> copie dans le presse-papiers la déclaration de Carto pour les clients IA.</li>
-        <li>Collez-la dans la configuration MCP de votre client (Claude Desktop, Claude Code, Gemini CLI, Cursor…). Ces clients lancent <code>carto --mcp</code>, qui démarre Carto s’il n’est pas ouvert.</li>
+        <li>Collez-la dans la configuration MCP de votre client (Claude Desktop, Claude Code, Gemini CLI, Cursor…). Ces clients lancent <code>carto --mcp</code>, qui démarre Carto s’il n’est pas ouvert ; s’il l’est, c’est votre fenêtre qui répond, pour la session.</li>
         <li>Pour un client qui se connecte par une adresse HTTP, cochez <span class="menu">Fichier › Pilotage par IA (MCP)</span> : Carto écoute alors sur <code>http://127.0.0.1:47821/mcp</code>, et le client donne le jeton copié avec la configuration.</li>
       </ol>
-      <p>Les exports de l’assistant sont écrits sans boîte de dialogue dans le dossier <code>Documents/Carto MCP</code>, jamais ailleurs. Un fichier existant n’est remplacé que si l’assistant le demande.</p>
+      <p>Les exports de l’assistant sont écrits sans boîte de dialogue dans le dossier <code>Documents/Carto MCP</code>, jamais ailleurs ; <span class="menu">Fichier › Dossier des exports IA…</span> en choisit un autre. Un fichier existant n’est remplacé que si l’assistant le demande.</p>
       <h3>Exports sans la fenêtre</h3>
-      <p>L’assistant peut aussi exporter sans toucher à votre carte, comme l’<a href="#lot">export par lot</a> : un territoire donné par ses contours, ou tout un dossier de KML avec son rapport <code>rapport.csv</code>. Chaque territoire tient sur une page A4 ou A3, avec le style, les formats et les réglages du dernier profil de <span class="menu">Fichier › Export par lot…</span>. L’assistant suit la progression d’un lot et peut l’annuler ; relancé, le lot reprend où il s’était arrêté.</p>
+      <p>L’assistant peut aussi exporter sans toucher à votre carte, comme l’<a href="#lot">export par lot</a> : un territoire donné par ses contours, ou tout un dossier de KML avec son rapport <code>rapport.csv</code>. Chaque territoire tient sur une page A4 ou A3, avec les formats et les réglages du dernier profil de <span class="menu">Fichier › Export par lot…</span>, et son style ou un autre de vos styles enregistrés. L’assistant suit la progression d’un lot et peut l’annuler ; relancé, le lot reprend où il s’était arrêté.</p>
       <h3>Sécurité</h3>
       <ul>
         <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
@@ -202,7 +202,7 @@
         <li><span class="menu">Mode hors-ligne</span> : active ou coupe le <a href="#donnees">mode hors-ligne</a>.</li>
         <li><span class="menu">Exporter</span> : SVG, PNG, JPEG, PDF géoréférencé ou KML des zones (<a href="#export">détails</a>).</li>
         <li><span class="menu">Export par lot…</span> : <a href="#lot">exporte un dossier de KML</a>.</li>
-        <li><span class="menu">Pilotage par IA (MCP)</span>, <span class="menu">Copier la configuration MCP</span>, <span class="menu">Régénérer le jeton MCP…</span> : voir <a href="#ia">Pilotage par IA</a>.</li>
+        <li><span class="menu">Pilotage par IA (MCP)</span>, <span class="menu">Copier la configuration MCP</span>, <span class="menu">Régénérer le jeton MCP…</span>, <span class="menu">Dossier des exports IA…</span> : voir <a href="#ia">Pilotage par IA</a>.</li>
       </ul>
       <h3>Zones</h3>
       <ul>

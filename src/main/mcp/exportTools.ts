@@ -30,6 +30,8 @@ export interface ExportToolDeps {
 const formats = z.array(z.enum(BATCH_FORMATS)).min(1).optional()
   .describe('Formats, par défaut ceux du profil de lot');
 const dataOptions = {
+  styleId: z.string().min(1).optional()
+    .describe('Style à utiliser (styles[].id de carto_get_state, tel qu\'enregistré), au lieu de celui du profil de lot'),
   osmPath: z.string().optional().describe('Chemin absolu d\'un extrait OpenStreetMap .osm.pbf à lire au lieu d\'Overpass'),
   refresh: z.boolean().optional().describe('Retélécharger les données au lieu du cache de 30 jours'),
   overwrite: z.boolean().optional().describe('Refaire les fichiers qui existent déjà (sinon ils sont ignorés)'),
@@ -59,7 +61,7 @@ export function registerExportTools(server: McpServer, deps: ExportToolDeps): vo
 
   server.registerTool('carto_render_territory', {
     title: 'Exporter un territoire (sans la fenêtre)',
-    description: 'Exporte la carte d\'un territoire sans toucher à la fenêtre de Carto, comme l\'export par lot : une page A4 ou A3, zoom 15 au moins, avec le style et les réglages du dernier profil de lot (Fichier › Export par lot). path est relatif au dossier des exports et nomme les fichiers (un par format). Attend la fin jusqu\'à 50 s ; au-delà, suivez l\'export avec carto_export_status.',
+    description: 'Exporte la carte d\'un territoire sans toucher à la fenêtre de Carto, comme l\'export par lot : une page A4 ou A3, zoom 15 au moins, avec les réglages du dernier profil de lot (Fichier › Export par lot) et son style, ou celui de styleId. path est relatif au dossier des exports et nomme les fichiers (un par format). Attend la fin jusqu\'à 50 s ; au-delà, suivez l\'export avec carto_export_status.',
     inputSchema: {
       ...zoneSourceSchema,
       path: z.string().min(1).describe('Chemin relatif sans extension, par exemple "lyon/centre"'),
@@ -79,6 +81,7 @@ export function registerExportTools(server: McpServer, deps: ExportToolDeps): vo
       overwrite: args.overwrite ?? false,
       refresh: args.refresh ?? false,
       osmFile: await osmFile(args.osmPath),
+      styleId: args.styleId,
       territory: { file, zones },
     }, deps.outputDir());
     return describeJob(await deps.jobs.wait(job.id, waitMs));
@@ -86,7 +89,7 @@ export function registerExportTools(server: McpServer, deps: ExportToolDeps): vo
 
   server.registerTool('carto_batch_export', {
     title: 'Export par lot',
-    description: 'Exporte chaque KML de territoire d\'un dossier (sous-dossiers compris) dans une arborescence miroir, avec un rapport rapport.csv, sans toucher à la fenêtre de Carto. Style, page et formats du dernier profil de lot. Les fichiers déjà exportés sont ignorés (reprise). Rend la main tout de suite : suivez l\'export avec carto_export_status.',
+    description: 'Exporte chaque KML de territoire d\'un dossier (sous-dossiers compris) dans une arborescence miroir, avec un rapport rapport.csv, sans toucher à la fenêtre de Carto. Page, formats et style du dernier profil de lot, ou le style de styleId. Les fichiers déjà exportés sont ignorés (reprise). Rend la main tout de suite : suivez l\'export avec carto_export_status.',
     inputSchema: {
       input: z.string().min(1).describe('Chemin absolu du dossier des KML'),
       output: z.string().min(1).describe('Dossier relatif au dossier des exports, par exemple "lots/2026"'),
@@ -107,6 +110,7 @@ export function registerExportTools(server: McpServer, deps: ExportToolDeps): vo
       overwrite: args.overwrite ?? false,
       refresh: args.refresh ?? false,
       osmFile: await osmFile(args.osmPath),
+      styleId: args.styleId,
     }, output);
     return describeJob(job);
   })());

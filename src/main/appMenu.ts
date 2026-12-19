@@ -19,6 +19,7 @@ export interface MenuDeps {
     toggle: () => void;
     copyConfig: () => void;
     regenerateToken: () => void;
+    chooseOutputDir: () => void;
   };
 }
 
@@ -71,6 +72,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
         { label: 'Pilotage par IA (MCP)', type: 'checkbox', checked: deps.mcp.enabled, click: deps.mcp.toggle },
         { label: 'Copier la configuration MCP', click: deps.mcp.copyConfig },
         { label: 'Régénérer le jeton MCP…', click: deps.mcp.regenerateToken },
+        { label: 'Dossier des exports IA…', click: deps.mcp.chooseOutputDir },
         ...(mac ? [] : [separator, { role: 'quit', label: 'Quitter' } as MenuItemConstructorOptions]),
       ],
     },

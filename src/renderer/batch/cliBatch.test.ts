@@ -130,6 +130,22 @@ describe('runCliBatch of one territory (AI clients)', () => {
   });
 });
 
+describe('runCliBatch style', () => {
+  it('draws with the preset the job names, and refuses an unknown one', async () => {
+    const svg = fakeApi({ formats: ['svg'], styleId: 'osm-carto' }, { 'a.kml': KML });
+    const seen: unknown[] = [];
+    await runCliBatch(svg.api, { renderer: { ...renderer, render: async (_format, _svg, _plan, profile) => { seen.push(profile.style); return { data: { text: 'x' }, sizeKB: 1, overLimit: false }; } }, sleep: async () => {} });
+    const { DEFAULT_PRESETS } = await import('../presets/defaultPresets');
+    const osm = DEFAULT_PRESETS.find(preset => preset.id === 'osm-carto')!;
+    expect(seen[0]).toEqual(osm.style);
+
+    const unknown = fakeApi({ styleId: 'nope' });
+    await run(unknown.api);
+    expect(unknown.done).toHaveBeenCalledWith(2);
+    expect(unknown.logs.join('\n')).toContain('Style inconnu');
+  });
+});
+
 describe('runCliBatch progress', () => {
   it('gives the progress of each territory, then its row', async () => {
     const { api } = fakeApi();

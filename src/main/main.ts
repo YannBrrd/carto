@@ -290,6 +290,7 @@ function createMenu() {
       toggle: () => { mcp?.toggle(); },
       copyConfig: () => { mcp?.copyConfig(); },
       regenerateToken: () => { mcp?.regenerateToken(); },
+      chooseOutputDir: () => { mcp?.chooseOutputDir(); },
     },
     openHelp,
     checkForUpdates: () => { checkForUpdatesFromMenu(); },
@@ -328,6 +329,20 @@ app.on('ready', () => {
     });
     return;
   }
+  // The first window of the application holds the lock. Started by `carto --mcp` while it is
+  // open, this instance hands over to it, which serves the AI clients; any other start still
+  // opens a window, as before
+  const firstInstance = app.requestSingleInstanceLock({ mcpServe: cliCommand.mcpServe === true });
+  if (!firstInstance && cliCommand.mcpServe) {
+    app.quit();
+    return;
+  }
+  app.on('second-instance', (_event, _argv, _cwd, data) => {
+    if ((data as { mcpServe?: boolean } | null)?.mcpServe !== true || !mcp) return;
+    mcp.serveForSession().catch(error => console.error('MCP server:', error));
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
   mcp = setupMcp({
     getWindow: () => mainWindow,
     preferences,

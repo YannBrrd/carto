@@ -84,8 +84,8 @@ describe('Carto MCP export tools', () => {
   it('starts a batch into a folder of the output folder and returns at once', async () => {
     const { call, payloads } = await connect();
     const osmPath = abs('data', 'idf.osm.pbf');
-    const result = await call('carto_batch_export', { input: abs('territoires'), output: 'lots/2026/', osmPath, refresh: true });
-    expect(payloads[0]).toMatchObject({ input: abs('territoires'), output: path.join(OUT, 'lots', '2026'), osmFile: osmPath, refresh: true, overwrite: false });
+    const result = await call('carto_batch_export', { input: abs('territoires'), output: 'lots/2026/', osmPath, refresh: true, styleId: 'osm-carto' });
+    expect(payloads[0]).toMatchObject({ input: abs('territoires'), output: path.join(OUT, 'lots', '2026'), osmFile: osmPath, refresh: true, overwrite: false, styleId: 'osm-carto' });
     expect(payloads[0]).not.toHaveProperty('territory');
     expect(result.json()).toMatchObject({ jobId: 'export-1', kind: 'batch', status: 'running', report: path.join(OUT, 'lots', '2026', 'rapport.csv') });
   });

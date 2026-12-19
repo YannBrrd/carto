@@ -10,6 +10,7 @@ import { BatchApi, ipcBatchIO, ipcErrorMessage } from './batchIpc';
 import { CacheApi, describePrepare, OsmFileApi, rendererFor } from './batchRender';
 import { zonesFromInput, ZoneInput } from '../mcp/zoneInput';
 import { zonesToKml } from '../utils/kml';
+import { presetStyle } from '../presets/presetStore';
 
 export interface CliJob {
   input: string;
@@ -27,6 +28,8 @@ export interface CliJob {
    * the path of its KML in the output folder, which names the outputs. No report
    */
   territory?: { file: string; zones: ZoneInput };
+  /** Style preset to draw with instead of the style of the profile (AI clients) */
+  styleId?: string;
 }
 
 export interface CliBatchApi extends BatchApi, CacheApi, OsmFileApi {
@@ -74,6 +77,11 @@ export async function runCliBatch(
     profile = parsed.profile;
   }
   if (job.formats) profile = { ...profile, formats: job.formats };
+  if (job.styleId) {
+    const style = presetStyle(job.styleId);
+    if (!style.ok) return fail(style.message);
+    profile = { ...profile, style: style.style };
+  }
 
   let io = ipcBatchIO(api, job.input, job.output);
   if (job.territory) {

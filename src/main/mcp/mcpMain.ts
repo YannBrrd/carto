@@ -48,8 +48,12 @@ export interface McpController {
   /** Reads the preference and starts the server when it is on */
   init: () => Promise<void>;
   toggle: () => Promise<void>;
+  /** Serves for this session, without changing the preference (`carto --mcp` while open) */
+  serveForSession: () => Promise<void>;
   copyConfig: () => Promise<void>;
   regenerateToken: () => Promise<void>;
+  /** Asks for the folder the AI clients export into */
+  chooseOutputDir: () => Promise<void>;
   /** The window starts loading a page: its command handlers are gone */
   windowLoading: () => void;
   stop: () => Promise<void>;
@@ -142,6 +146,13 @@ export function setupMcp(options: {
       else await stop();
     },
 
+    async serveForSession() {
+      if (enabled) return;
+      enabled = true;
+      options.onChange();
+      await start();
+    },
+
     async copyConfig() {
       const { port, token } = await loadOrCreateEndpoint(endpointPath());
       clipboard.writeText(mcpClientConfig({ ...launchCommand(), port, token }));
@@ -176,6 +187,20 @@ export function setupMcp(options: {
         await stop();
         await start(endpoint);
       }
+    },
+
+    async chooseOutputDir() {
+      const window = options.getWindow();
+      const dialogOptions: Electron.OpenDialogOptions = {
+        title: 'Dossier des exports des assistants IA',
+        defaultPath: outputDir,
+        properties: ['openDirectory', 'createDirectory'],
+      };
+      const result = window ? await dialog.showOpenDialog(window, dialogOptions) : await dialog.showOpenDialog(dialogOptions);
+      const chosen = result.canceled ? undefined : result.filePaths[0];
+      if (!chosen) return;
+      outputDir = chosen;
+      await options.preferences().set(PREF_OUTPUT_DIR, chosen);
     },
 
     windowLoading: () => bridge.setReady(false),

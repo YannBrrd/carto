@@ -8,16 +8,13 @@ import { RuleEditor } from './components/RuleEditor';
 import { RenderStyle, StylePreset, ColorOverridesState, ColorEditMode, ElementCategory, UpdateInfo, MultiZoneState, Zone } from './types';
 import { calculateContextBounds, MAX_ZONES, generateZoneId, importedZoneState } from './utils/zoneUtils';
 import { DEFAULT_PRESETS, MAPS_STYLE } from './presets/defaultPresets';
-import { migrateStyle } from './presets/migrateStyle';
+import { applyFontSettings, loadCustomPresets, loadFontSettings, saveCustomPresets, saveFontSettings } from './presets/presetStore';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
 import { useOfflineFile } from './hooks/useOfflineFile';
 import { useMenuActions, useMenuState } from './hooks/useAppMenu';
 import { useMcpCommands } from './hooks/useMcpCommands';
 import { DEFAULT_FONT_FAMILY } from './constants/fonts';
-
-const STORAGE_KEY = 'carto-custom-styles';
-const FONT_SETTINGS_KEY = 'carto-font-settings';
 
 // Preference key for active preset (stored via Electron IPC)
 const PREF_ACTIVE_PRESET = 'activePresetId';
@@ -27,83 +24,11 @@ function cloneStyle(style: RenderStyle): RenderStyle {
   return structuredClone(style);
 }
 
-// Load custom presets from localStorage
-function loadCustomPresets(): StylePreset[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const presets: StylePreset[] = JSON.parse(stored);
-      // Migrate each preset's style to ensure new properties exist
-      return presets.map(preset => ({
-        ...preset,
-        style: migrateStyle(preset.style)
-      }));
-    }
-  } catch (error) {
-    console.error('Error loading custom presets:', error);
-  }
-  return [];
-}
-
-// Save custom presets to localStorage
-function saveCustomPresets(presets: StylePreset[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
-  } catch (error) {
-    console.error('Error saving custom presets:', error);
-  }
-}
-
-// Font settings type
-interface FontSettings {
-  fontFamily: string;
-  fontBold: boolean;
-  roads: number;
-  areas: number;
-}
-
-// Load font settings from localStorage
-function loadFontSettings(): FontSettings | null {
-  try {
-    const stored = localStorage.getItem(FONT_SETTINGS_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch (error) {
-    console.error('Error loading font settings:', error);
-  }
-  return null;
-}
-
-// Save font settings to localStorage
-function saveFontSettings(settings: FontSettings) {
-  try {
-    localStorage.setItem(FONT_SETTINGS_KEY, JSON.stringify(settings));
-  } catch (error) {
-    console.error('Error saving font settings:', error);
-  }
-}
-
 // Save active preset ID via Electron IPC
 async function saveActivePresetId(presetId: string) {
   if (window.electronAPI?.setPreference) {
     await window.electronAPI.setPreference(PREF_ACTIVE_PRESET, presetId);
   }
-}
-
-// Apply saved font settings to a style
-function applyFontSettings(style: RenderStyle, settings: FontSettings | null): RenderStyle {
-  if (!settings) return style;
-  return {
-    ...style,
-    fontSize: {
-      ...style.fontSize,
-      fontFamily: settings.fontFamily,
-      fontBold: settings.fontBold,
-      roads: settings.roads,
-      areas: settings.areas,
-    }
-  };
 }
 
 const App: React.FC = () => {
