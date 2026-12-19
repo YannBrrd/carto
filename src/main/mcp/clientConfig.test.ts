@@ -23,6 +23,14 @@ describe('mcpClientConfig', () => {
     expect(text).toContain('Authorization: Bearer the-token');
   });
 
+  it('tells how to reach Carto through a tunnel only when the tunnel access is on', () => {
+    const base = { command: 'carto', args: [], port: 47821, token: 'the-token' };
+    expect(mcpClientConfig(base)).not.toContain('tunnel');
+    const text = mcpClientConfig({ ...base, tunnel: true });
+    expect(text).toContain('cloudflared tunnel --url http://127.0.0.1:47821');
+    expect(text).toContain('https://<adresse du tunnel>/mcp/the-token');
+  });
+
   it('keeps the arguments of development before --mcp', () => {
     const dev = mcpClientConfig({ command: 'electron', args: ['/repo'], port: 1, token: 't' });
     expect(dev).toContain('"args": [\n        "/repo",\n        "--mcp"\n      ]');

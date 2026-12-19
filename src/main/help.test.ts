@@ -13,7 +13,7 @@ const items = (template: MenuItemConstructorOptions[]): MenuItemConstructorOptio
   template.flatMap(item => [item, ...items((item.submenu as MenuItemConstructorOptions[] | undefined) ?? [])]);
 const menu = items(buildMenuTemplate(INITIAL_MENU_STATE, {
   isPackaged: true, platform: 'linux', send: () => {}, openHelp: () => {}, checkForUpdates: () => {}, showAbout: () => {},
-  mcp: { enabled: false, toggle: () => {}, copyConfig: () => {}, regenerateToken: () => {}, chooseOutputDir: () => {} },
+  mcp: { enabled: false, toggle: () => {}, tunnel: false, toggleTunnel: () => {}, copyConfig: () => {}, regenerateToken: () => {}, chooseOutputDir: () => {} },
 }));
 
 describe('help page', () => {

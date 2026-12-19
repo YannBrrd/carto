@@ -20,13 +20,49 @@ async function connect(deps: Partial<ToolDeps> = {}) {
   return { client, invoke, call };
 }
 
+describe('Carto MCP recoloring and style tools', () => {
+  it('finds and recolors features, and refuses to recolor without saying which', async () => {
+    const { call, invoke } = await connect();
+    await call('carto_find_features', { category: 'highway', name: 'Foch' });
+    expect(invoke).toHaveBeenCalledWith('find-features', { category: 'highway', name: 'Foch' });
+    await call('carto_recolor', { color: '#ff0000', kind: 'primary' });
+    expect(invoke).toHaveBeenCalledWith('recolor', { color: '#ff0000', kind: 'primary' });
+    const everything = await call('carto_recolor', { color: '#ff0000' });
+    expect(everything.isError).toBe(true);
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads, changes and saves the style', async () => {
+    const { call, invoke } = await connect();
+    await call('carto_get_style');
+    await call('carto_set_style', { patch: { backgroundColor: '#fafafa' } });
+    await call('carto_save_style', { name: ' Mon style ' });
+    expect(invoke.mock.calls.map(c => [c[0], c[1]])).toEqual([
+      ['get-style', undefined],
+      ['set-style', { patch: { backgroundColor: '#fafafa' } }],
+      ['save-style', { name: 'Mon style' }],
+    ]);
+  });
+
+  it('gives the state and the style as resources', async () => {
+    const invoke = vi.fn(async (name: string) => (name === 'get-style' ? { style: { backgroundColor: '#fff' } } : { name }));
+    const { client } = await connect({ invoke });
+    expect((await client.listResources()).resources.map(resource => resource.uri).sort()).toEqual(['carto://state', 'carto://style']);
+    const style = await client.readResource({ uri: 'carto://style' });
+    expect(JSON.parse((style.contents[0] as { text: string }).text)).toEqual({ style: { backgroundColor: '#fff' } });
+    const state = await client.readResource({ uri: 'carto://state' });
+    expect(JSON.parse((state.contents[0] as { text: string }).text)).toMatchObject({ outputDir: '/out' });
+  });
+});
+
 describe('Carto MCP tools', () => {
   it('lists the live tools', async () => {
     const { client } = await connect();
     const names = (await client.listTools()).tools.map(tool => tool.name);
     expect(names.sort()).toEqual([
-      'carto_clear_zones', 'carto_export', 'carto_get_state', 'carto_search_address', 'carto_select_style',
-      'carto_set_option', 'carto_set_view', 'carto_set_zones',
+      'carto_clear_zones', 'carto_export', 'carto_find_features', 'carto_get_state', 'carto_get_style', 'carto_recolor',
+      'carto_reset_colors', 'carto_save_style', 'carto_search_address', 'carto_select_style',
+      'carto_set_option', 'carto_set_style', 'carto_set_view', 'carto_set_zones',
     ]);
   });
 

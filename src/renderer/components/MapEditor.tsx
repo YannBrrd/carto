@@ -7,6 +7,8 @@ import { readTerritoryKml } from '../utils/kmlReader';
 import { useMenuActions, useMenuState } from '../hooks/useAppMenu';
 import { useMcpCommands } from '../hooks/useMcpCommands';
 import { describeZones, zonesFromInput, Bbox, ZoneInput } from '../mcp/zoneInput';
+import { findFeatures, FeatureQuery } from '../mcp/featureQuery';
+import { normalizeColor } from '../utils/colors';
 import { searchPlaces } from '../utils/nominatim';
 import { clearAllCaches } from '../utils/osmData';
 import { objectFingerprint } from '../utils/geometry';
@@ -870,6 +872,24 @@ const MapEditor: React.FC<MapEditorProps> = ({
       status: statusMessage,
     }),
     'search-address': ({ query, limit }: { query: string; limit?: number }) => searchPlaces(query, limit ?? 5),
+    'find-features': ({ limit, ...query }: FeatureQuery & { limit?: number }) => {
+      const found = findFeatures(osmData, multiZoneState.zones, query);
+      return {
+        total: found.length,
+        features: found.slice(0, limit ?? 100),
+        ...(osmData ? {} : { note: 'Aucune donnée chargée : placez la vue sur les zones, au zoom 15 au moins.' }),
+      };
+    },
+    'recolor': ({ color, ...query }: FeatureQuery & { color: string }) => {
+      if (!onApplyColorOverride) throw new Error('La recoloration n\'est pas disponible.');
+      const normalized = normalizeColor(color);
+      if (!normalized) throw new Error(`Couleur invalide : ${color}.`);
+      if (!osmData) throw new Error('Aucune donnée chargée : placez la vue sur les zones, au zoom 15 au moins.');
+      const found = findFeatures(osmData, multiZoneState.zones, query);
+      if (found.length === 0) throw new Error('Aucun élément ne correspond (carto_find_features les liste).');
+      for (const feature of found) onApplyColorOverride(feature.id, normalized, feature.category, feature.zoneId ?? undefined);
+      return { recolored: found.length, color: normalized, ids: found.slice(0, 200).map(feature => feature.id) };
+    },
     'set-view': async ({ place, bbox, center, zoom }: {
       place?: string; bbox?: Bbox; center?: { lat: number; lon: number }; zoom?: number;
     }) => {

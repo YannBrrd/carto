@@ -9,6 +9,8 @@ export const MCP_COMMANDS = [
   'set-zones', 'clear-zones',
   'select-style', 'set-map-option', 'set-offline',
   'export',
+  'find-features', 'recolor', 'reset-colors',
+  'get-style', 'set-style', 'save-style',
 ] as const;
 
 export type McpCommand = typeof MCP_COMMANDS[number];

@@ -17,6 +17,8 @@ export interface McpHttpServerOptions {
   createServer: () => McpServer;
   /** Whether the application window can take commands */
   isReady: () => boolean;
+  /** Whether the tunnel access (POST /mcp/<token>) is on */
+  tunnel?: () => boolean;
 }
 
 export interface McpHttpServer {
@@ -62,19 +64,23 @@ export function startMcpHttpServer(options: McpHttpServerOptions): Promise<McpHt
   let port = options.port;
 
   const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const tunnel = options.tunnel?.() === true;
     const refusal = checkMcpRequest({
       host: req.headers.host,
       origin: req.headers.origin,
       authorization: req.headers.authorization,
-    }, { port, token: options.token });
+      path: url.pathname,
+    }, { port, token: options.token, tunnel });
     if (refusal) return rpcError(res, refusal.status, refusal.message);
 
-    const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname === '/health' && req.method === 'GET') {
       const ready = options.isReady();
       return sendJson(res, ready ? 200 : 503, { name: 'carto', ready });
     }
-    if (url.pathname !== '/mcp') return rpcError(res, 404, 'Introuvable.');
+    // Past the guard, a path under /mcp/ is the token path of the tunnel access
+    const isMcp = url.pathname === '/mcp' || (tunnel && url.pathname.startsWith('/mcp/'));
+    if (!isMcp) return rpcError(res, 404, 'Introuvable.');
     // Stateless: no session stream to open (GET) or to end (DELETE)
     if (req.method !== 'POST') return rpcError(res, 405, 'Méthode non prise en charge.');
 

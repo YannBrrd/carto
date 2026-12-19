@@ -22,6 +22,17 @@ describe('checkMcpRequest', () => {
     expect(checkMcpRequest({ ...good, origin: 'http://127.0.0.1:47821' }, config)?.status).toBe(403);
   });
 
+  it('lets the token path of a tunnel through from any host, when the tunnel access is on', () => {
+    const tunnel = { host: 'abc.trycloudflare.com', path: '/mcp/secret-token' };
+    expect(checkMcpRequest(tunnel, { ...config, tunnel: true })).toBeNull();
+    // Off by default
+    expect(checkMcpRequest(tunnel, config)?.status).toBe(403);
+    expect(checkMcpRequest({ ...tunnel, path: '/mcp/secret-tokeN' }, { ...config, tunnel: true })?.status).toBe(403);
+    expect(checkMcpRequest({ ...tunnel, origin: 'https://evil.example' }, { ...config, tunnel: true })?.status).toBe(403);
+    // The other paths still need the local host and the bearer token
+    expect(checkMcpRequest({ host: tunnel.host, path: '/health' }, { ...config, tunnel: true })?.status).toBe(403);
+  });
+
   it('refuses a missing or wrong token', () => {
     expect(checkMcpRequest({ host: good.host }, config)?.status).toBe(401);
     expect(checkMcpRequest({ ...good, authorization: 'Bearer secret-tokeN' }, config)?.status).toBe(401);

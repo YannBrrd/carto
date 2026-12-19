@@ -44,6 +44,20 @@ describe('startMcpHttpServer', () => {
     expect(fromPage.status).toBe(403);
   });
 
+  it('answers on the token path when the tunnel access is on, and only then', async () => {
+    let tunnel = true;
+    running = await startMcpHttpServer({ port: 0, token: TOKEN, createServer, isReady: () => true, tunnel: () => tunnel });
+    const url = new URL(`http://127.0.0.1:${running.port}/mcp/${TOKEN}`);
+    const client = new Client({ name: 'test', version: '1' });
+    await client.connect(new StreamableHTTPClientTransport(url));
+    const result = await client.callTool({ name: 'echo', arguments: { text: 'tunnel' } });
+    expect((result.content as { text: string }[])[0].text).toBe('tunnel');
+    await client.close();
+
+    tunnel = false;
+    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(401);
+  });
+
   it('says whether the window is ready', async () => {
     const base = await start(false);
     const health = await fetch(`${base}/health`, { headers: { Authorization: `Bearer ${TOKEN}` } });

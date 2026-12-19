@@ -17,6 +17,8 @@ export interface MenuDeps {
   mcp: {
     enabled: boolean;
     toggle: () => void;
+    tunnel: boolean;
+    toggleTunnel: () => void;
     copyConfig: () => void;
     regenerateToken: () => void;
     chooseOutputDir: () => void;
@@ -70,6 +72,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
         command('Export par lot…', 'batch-export', !state.busy),
         separator,
         { label: 'Pilotage par IA (MCP)', type: 'checkbox', checked: deps.mcp.enabled, click: deps.mcp.toggle },
+        { label: 'Accès par tunnel (ChatGPT web)…', type: 'checkbox', checked: deps.mcp.tunnel, enabled: deps.mcp.enabled, click: deps.mcp.toggleTunnel },
         { label: 'Copier la configuration MCP', click: deps.mcp.copyConfig },
         { label: 'Régénérer le jeton MCP…', click: deps.mcp.regenerateToken },
         { label: 'Dossier des exports IA…', click: deps.mcp.chooseOutputDir },

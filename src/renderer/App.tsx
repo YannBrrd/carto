@@ -8,6 +8,7 @@ import { RuleEditor } from './components/RuleEditor';
 import { RenderStyle, StylePreset, ColorOverridesState, ColorEditMode, ElementCategory, UpdateInfo, MultiZoneState, Zone } from './types';
 import { calculateContextBounds, MAX_ZONES, generateZoneId, importedZoneState } from './utils/zoneUtils';
 import { DEFAULT_PRESETS, MAPS_STYLE } from './presets/defaultPresets';
+import { applyStylePatch } from './mcp/stylePatch';
 import { applyFontSettings, loadCustomPresets, loadFontSettings, saveCustomPresets, saveFontSettings } from './presets/presetStore';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
@@ -380,7 +381,40 @@ const App: React.FC = () => {
       activeStyleId: activePresetId,
       unsavedStyleChanges: hasUnsavedChanges,
       offline: { enabled: offlineMode.enabled, fileName: offlineMode.fileName },
+      colorOverrides: Object.keys(colorOverrides.overrides).length,
     }),
+    'reset-colors': ({ ids }: { ids?: number[] }) => {
+      if (!ids) {
+        const removed = Object.keys(colorOverrides.overrides).length;
+        handleResetColorOverrides();
+        return { removed };
+      }
+      const removed = ids.filter(id => id in colorOverrides.overrides);
+      setColorOverrides(prev => {
+        const overrides = { ...prev.overrides };
+        for (const id of ids) delete overrides[id];
+        return { overrides };
+      });
+      return { removed: removed.length };
+    },
+    'get-style': () => ({ activeStyleId: activePresetId, unsavedStyleChanges: hasUnsavedChanges, style: workingStyle }),
+    'set-style': ({ patch }: { patch: unknown }) => {
+      if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
+      const result = applyStylePatch(workingStyle, patch);
+      if (!result.ok) throw new Error(result.message);
+      setWorkingStyle(result.style);
+      setHasUnsavedChanges(true);
+      return { changed: result.changed, unsavedStyleChanges: true };
+    },
+    'save-style': ({ name }: { name?: string }) => {
+      if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
+      if (name !== undefined) return { styleId: handleSaveAs(name), name };
+      if (!activePreset || activePreset.isBuiltIn) {
+        throw new Error('Le style actif est un style intégré : enregistrez-le sous un nom (name).');
+      }
+      handleSave();
+      return { styleId: activePresetId };
+    },
     'select-style': ({ styleId }: { styleId: string }) => {
       if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
       if (!presets.some(preset => preset.id === styleId)) {
@@ -448,7 +482,7 @@ const App: React.FC = () => {
   };
 
   // Save as new custom preset
-  const handleSaveAs = (name: string) => {
+  const handleSaveAs = (name: string): string => {
     const newPreset: StylePreset = {
       id: `custom-${Date.now()}`,
       name,
@@ -464,6 +498,7 @@ const App: React.FC = () => {
     // Save custom presets to localStorage
     const customPresets = updatedPresets.filter(p => !p.isBuiltIn);
     saveCustomPresets(customPresets);
+    return newPreset.id;
   };
 
   // Delete a custom preset

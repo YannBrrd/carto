@@ -175,7 +175,7 @@
 
     <section id="ia">
       <h2>Pilotage par IA (MCP)</h2>
-      <p>Un assistant IA compatible MCP (Model Context Protocol), comme Claude, Gemini CLI, Cursor ou ChatGPT, peut piloter Carto : chercher un lieu, placer la carte, définir les zones, choisir le style, activer les options d’affichage et exporter. Vous voyez chaque action sur la carte.</p>
+      <p>Un assistant IA compatible MCP (Model Context Protocol), comme Claude, Gemini CLI, Cursor ou ChatGPT, peut piloter Carto : chercher un lieu, placer la carte, définir les zones, choisir le style ou en changer les couleurs, recolorer des éléments précis (une rue, un bâtiment, un cours d’eau), activer les options d’affichage et exporter. Vous voyez chaque action sur la carte. Les changements de style restent à enregistrer, comme dans l’éditeur de style, sauf si l’assistant les enregistre à votre demande.</p>
       <ol>
         <li><span class="menu">Fichier › Copier la configuration MCP</span> copie dans le presse-papiers la déclaration de Carto pour les clients IA.</li>
         <li>Collez-la dans la configuration MCP de votre client (Claude Desktop, Claude Code, Gemini CLI, Cursor…). Ces clients lancent <code>carto --mcp</code>, qui démarre Carto s’il n’est pas ouvert ; s’il l’est, c’est votre fenêtre qui répond, pour la session.</li>
@@ -189,7 +189,7 @@
         <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
         <li>Remplacer ou effacer les zones demande toujours votre accord dans Carto.</li>
         <li>Le jeton donne le contrôle de Carto : ne le partagez pas. <span class="menu">Fichier › Régénérer le jeton MCP…</span> en crée un nouveau ; les clients HTTP devront le reprendre.</li>
-        <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. À réserver aux essais.</li>
+        <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. Cochez <span class="menu">Fichier › Accès par tunnel (ChatGPT web)…</span> (avec le pilotage par IA activé), puis <span class="menu">Copier la configuration MCP</span> donne la marche à suivre et l’URL à jeton à déclarer dans ChatGPT. Quiconque a cette URL pilote Carto tant que le tunnel tourne : à réserver aux essais, arrêtez le tunnel après usage.</li>
       </ul>
     </section>
 
@@ -202,7 +202,7 @@
         <li><span class="menu">Mode hors-ligne</span> : active ou coupe le <a href="#donnees">mode hors-ligne</a>.</li>
         <li><span class="menu">Exporter</span> : SVG, PNG, JPEG, PDF géoréférencé ou KML des zones (<a href="#export">détails</a>).</li>
         <li><span class="menu">Export par lot…</span> : <a href="#lot">exporte un dossier de KML</a>.</li>
-        <li><span class="menu">Pilotage par IA (MCP)</span>, <span class="menu">Copier la configuration MCP</span>, <span class="menu">Régénérer le jeton MCP…</span>, <span class="menu">Dossier des exports IA…</span> : voir <a href="#ia">Pilotage par IA</a>.</li>
+        <li><span class="menu">Pilotage par IA (MCP)</span>, <span class="menu">Accès par tunnel (ChatGPT web)…</span>, <span class="menu">Copier la configuration MCP</span>, <span class="menu">Régénérer le jeton MCP…</span>, <span class="menu">Dossier des exports IA…</span> : voir <a href="#ia">Pilotage par IA</a>.</li>
       </ul>
       <h3>Zones</h3>
       <ul>
@@ -270,6 +270,7 @@
       <ul>
         <li><strong>Pilotage par IA (MCP)</strong> : Claude, Gemini CLI, Cursor ou un autre assistant compatible MCP peut chercher un lieu, définir les zones, choisir le style et exporter la carte, sous vos yeux (<a href="#ia">détails</a>).</li>
         <li>L’assistant peut aussi exporter un territoire ou un dossier de KML sans toucher à votre carte, avec le profil de l’export par lot.</li>
+        <li>Il peut recolorer des éléments précis, changer les couleurs du style et l’enregistrer. ChatGPT sur le web peut passer par un tunnel (<span class="menu">Fichier › Accès par tunnel (ChatGPT web)…</span>).</li>
       </ul>
 
       <h3>Version 2.3.1</h3>

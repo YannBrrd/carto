@@ -142,6 +142,72 @@ export function registerCartoTools(server: McpServer, deps: ToolDeps): void {
     ? deps.invoke('set-offline', { value: args.value })
     : deps.invoke('set-map-option', args))());
 
+  const featureFilter = {
+    category: z.enum(['building', 'highway', 'natural', 'waterway']).optional()
+      .describe('building (bâtiments), highway (routes), natural (eau, bois, prairies, forêts), waterway (cours d\'eau)'),
+    kind: z.string().optional()
+      .describe('Type : niveau de route (motorway, primary, secondary, tertiary, residential, path, footway, cycleway), type de bâtiment (residential, commercial, industrial, religious...), water, wood, forest, river...'),
+    name: z.string().optional().describe('Partie du nom, sans tenir compte des majuscules ni des accents'),
+    insideZones: z.boolean().optional().describe('Seulement les éléments dans une zone (par défaut oui)'),
+    ids: z.array(z.number().int()).optional().describe('Identifiants donnés par carto_find_features'),
+  };
+
+  server.registerTool('carto_find_features', {
+    title: 'Trouver des éléments',
+    description: 'Liste les éléments recolorables (bâtiments, routes, eau et espaces naturels, cours d\'eau) des données chargées pour la vue actuelle : placez d\'abord la vue sur les zones, au zoom 15 au moins.',
+    inputSchema: { ...featureFilter, limit: z.number().int().min(1).max(1000).optional() },
+    annotations: { readOnlyHint: true },
+  }, args => run(() => deps.invoke('find-features', args))());
+
+  server.registerTool('carto_recolor', {
+    title: 'Recolorer des éléments',
+    description: 'Donne une couleur à des éléments précis de la carte, comme l\'outil de recoloration de Carto : par leurs ids, ou par catégorie, type ou nom (dans les zones par défaut). La recoloration suit la zone de l\'élément.',
+    inputSchema: { color: z.string().min(1).describe('Couleur CSS : #rrggbb, rgb(), hsl() ou nom'), ...featureFilter },
+  }, args => run(async () => {
+    if (!args.ids && !args.category && !args.kind && !args.name) {
+      throw new Error('Indiquez les éléments : ids, category, kind ou name.');
+    }
+    return deps.invoke('recolor', args);
+  })());
+
+  server.registerTool('carto_reset_colors', {
+    title: 'Annuler des recolorations',
+    description: 'Retire la recoloration des éléments donnés (ids), ou toutes sans ids.',
+    inputSchema: { ids: z.array(z.number().int()).optional() },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  }, args => run(() => deps.invoke('reset-colors', args))());
+
+  server.registerTool('carto_get_style', {
+    title: 'Lire le style',
+    description: 'Style appliqué à la carte, champ par champ (couleurs, opacités, largeurs, pointillés, polices, étiquettes), avec le style actif et s\'il a des changements non enregistrés.',
+    annotations: { readOnlyHint: true },
+  }, run(() => deps.invoke('get-style')));
+
+  server.registerTool('carto_set_style', {
+    title: 'Modifier le style',
+    description: 'Change des champs du style appliqué, comme l\'éditeur de style. patch est un extrait du style de carto_get_style, par exemple {"highway": {"primary": {"color": "#e8a33d"}}, "backgroundColor": "#fafafa"}. Un champ inconnu ou d\'un mauvais type refuse tout le patch. Les changements restent à enregistrer (carto_save_style).',
+    inputSchema: { patch: z.record(z.string(), z.unknown()) },
+  }, args => run(() => deps.invoke('set-style', args))());
+
+  server.registerTool('carto_save_style', {
+    title: 'Enregistrer le style',
+    description: 'Enregistre le style appliqué : sous un nouveau nom (name), ou à la place du style actif s\'il n\'est pas intégré.',
+    inputSchema: { name: z.string().trim().min(1).max(80).optional() },
+  }, args => run(() => deps.invoke('save-style', args))());
+
+  const jsonResource = (uri: URL, value: unknown) => ({
+    contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(value, null, 2) }],
+  });
+  server.registerResource('state', 'carto://state', {
+    title: 'État de Carto', description: 'Comme carto_get_state', mimeType: 'application/json',
+  }, async uri => {
+    const [map, app] = await Promise.all([deps.invoke('get-map-state'), deps.invoke('get-app-state')]);
+    return jsonResource(uri, { ...(map as object), ...(app as object), outputDir: deps.outputDir() });
+  });
+  server.registerResource('style', 'carto://style', {
+    title: 'Style appliqué', description: 'Comme carto_get_style', mimeType: 'application/json',
+  }, async uri => jsonResource(uri, await deps.invoke('get-style')));
+
   server.registerTool('carto_export', {
     title: 'Exporter la carte',
     description: 'Exporte la carte des zones (SVG, PNG, JPEG, PDF géoréférencé) ou les zones seules (KML), sans boîte de dialogue, dans le dossier des exports (outputDir de carto_get_state). path est relatif à ce dossier ; l\'extension est donnée par le format.',

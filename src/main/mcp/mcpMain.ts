@@ -25,12 +25,15 @@ import { MCP_EXPORT_FORMATS, McpExportFormat } from './protocol';
 
 const PREF_ENABLED = 'mcpEnabled';
 const PREF_OUTPUT_DIR = 'mcpOutputDir';
+const PREF_TUNNEL = 'mcpTunnel';
 
 const INSTRUCTIONS = `Carto est un éditeur de cartes OpenStreetMap ouvert sous les yeux de l'utilisateur.
 Appelez d'abord carto_get_state. Les zones (5 au plus) délimitent la carte exportée : placez la vue
 (carto_set_view), définissez les zones (carto_set_zones), choisissez un style (carto_select_style),
 puis exportez (carto_export) dans le dossier des exports. Remplacer ou effacer des zones demande
 une confirmation à l'utilisateur dans Carto.
+Couleurs : carto_find_features puis carto_recolor pour des éléments précis ; carto_get_style,
+carto_set_style et carto_save_style pour le style.
 Sans toucher à la fenêtre : carto_render_territory exporte un territoire et carto_batch_export un
 dossier de KML, en page A4 ou A3 avec le profil de l'export par lot ; suivez-les avec carto_export_status.`;
 
@@ -45,6 +48,9 @@ const launchCommand = (): { command: string; args: string[] } => ({
 
 export interface McpController {
   isEnabled: () => boolean;
+  isTunnelEnabled: () => boolean;
+  /** Tunnel access (ChatGPT on the web), after a warning when turned on */
+  toggleTunnel: () => Promise<void>;
   /** Reads the preference and starts the server when it is on */
   init: () => Promise<void>;
   toggle: () => Promise<void>;
@@ -70,6 +76,7 @@ export function setupMcp(options: {
   hiddenJobs: HiddenJobs;
 }): McpController {
   let enabled = false;
+  let tunnel = false;
   let outputDir = path.join(app.getPath('documents'), 'Carto MCP');
   let server: McpHttpServer | null = null;
 
@@ -109,7 +116,7 @@ export function setupMcp(options: {
     if (server) return;
     const { port, token } = endpoint ?? await loadOrCreateEndpoint(endpointPath());
     try {
-      server = await startMcpHttpServer({ port, token, createServer, isReady: bridge.isReady });
+      server = await startMcpHttpServer({ port, token, createServer, isReady: bridge.isReady, tunnel: () => tunnel });
     } catch (error) {
       const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
       dialog.showErrorBox('Pilotage par IA (MCP)', inUse
@@ -128,12 +135,34 @@ export function setupMcp(options: {
 
   return {
     isEnabled: () => enabled,
+    isTunnelEnabled: () => tunnel,
+
+    async toggleTunnel() {
+      if (!tunnel) {
+        const window = options.getWindow();
+        const question: Electron.MessageBoxOptions = {
+          type: 'warning',
+          title: 'Accès par tunnel',
+          message: 'Autoriser l\'accès à Carto par un tunnel ?',
+          detail: 'ChatGPT sur le web ne peut joindre Carto que par une adresse publique : un tunnel (cloudflared, ngrok) expose Carto sur Internet, et quiconque connaît l\'URL avec le jeton peut le piloter et écrire dans le dossier des exports. À réserver aux essais ; arrêtez le tunnel après usage et régénérez le jeton en cas de doute.',
+          buttons: ['Autoriser', 'Annuler'],
+          defaultId: 1,
+          cancelId: 1,
+        };
+        const { response } = window ? await dialog.showMessageBox(window, question) : await dialog.showMessageBox(question);
+        if (response !== 0) return;
+      }
+      tunnel = !tunnel;
+      await options.preferences().set(PREF_TUNNEL, tunnel);
+      options.onChange();
+    },
 
     async init() {
       const prefs = options.preferences();
       const savedDir = await prefs.get(PREF_OUTPUT_DIR);
       if (typeof savedDir === 'string' && path.isAbsolute(savedDir)) outputDir = savedDir;
       enabled = options.serveForSession || (await prefs.get(PREF_ENABLED)) === true;
+      tunnel = (await prefs.get(PREF_TUNNEL)) === true;
       options.onChange();
       if (enabled) await start();
     },
@@ -155,7 +184,7 @@ export function setupMcp(options: {
 
     async copyConfig() {
       const { port, token } = await loadOrCreateEndpoint(endpointPath());
-      clipboard.writeText(mcpClientConfig({ ...launchCommand(), port, token }));
+      clipboard.writeText(mcpClientConfig({ ...launchCommand(), port, token, tunnel }));
       const window = options.getWindow();
       const message: Electron.MessageBoxOptions = {
         type: 'info',
