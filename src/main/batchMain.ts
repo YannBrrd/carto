@@ -107,7 +107,7 @@ const print = (line: string, isError = false) => (isError ? process.stderr : pro
  * renderer in a hidden window whose page runs the job (mode=batch-cli).
  */
 export async function runCliCommand(
-  command: Exclude<CliCommand, { mode: 'gui' }>,
+  command: Exclude<CliCommand, { mode: 'gui' } | { mode: 'mcp' }>,
   openWindow: () => BrowserWindow
 ): Promise<void> {
   if (command.mode === 'help') {

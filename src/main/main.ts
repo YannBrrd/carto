@@ -16,6 +16,7 @@ import { INITIAL_MENU_STATE, MenuState, parseMenuState } from './menuActions';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
 import { parseCliArgs } from './cliArgs';
 import { registerBatchHandlers, runCliCommand } from './batchMain';
+import { setupMcp, runMcpRelay, McpController } from './mcp/mcpMain';
 
 // `carto --batch ...` exports a batch of territories instead of opening the application
 const cliCommand = parseCliArgs(process.argv);
@@ -163,6 +164,9 @@ function createWindow() {
     }
   });
 
+  // A page that loads has not registered its MCP command handlers yet
+  contents.on('did-start-loading', () => mcp?.windowLoading());
+
   // Load the index.html
   mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
 
@@ -281,6 +285,12 @@ function createMenu() {
     isPackaged: app.isPackaged,
     platform: process.platform,
     send: (action) => mainWindow?.webContents.send('menu-action', action),
+    mcp: {
+      enabled: mcp?.isEnabled() ?? false,
+      toggle: () => { mcp?.toggle(); },
+      copyConfig: () => { mcp?.copyConfig(); },
+      regenerateToken: () => { mcp?.regenerateToken(); },
+    },
     openHelp,
     checkForUpdates: () => { checkForUpdatesFromMenu(); },
     showAbout,
@@ -300,7 +310,14 @@ ipcMain.on('menu-state', (_event, value: unknown) => {
 
 registerBatchHandlers(() => mainWindow);
 
+// Control by AI clients (MCP): the server of the application, in the window mode only
+let mcp: McpController | null = null;
+
 app.on('ready', () => {
+  if (cliCommand.mode === 'mcp') {
+    runMcpRelay().then(code => app.exit(code));
+    return;
+  }
   if (cliCommand.mode !== 'gui') {
     configureSession();
     runCliCommand(cliCommand, openBatchWindow).catch(error => {
@@ -309,9 +326,20 @@ app.on('ready', () => {
     });
     return;
   }
+  mcp = setupMcp({
+    getWindow: () => mainWindow,
+    preferences,
+    serveForSession: cliCommand.mcpServe === true,
+    onChange: createMenu,
+  });
   createWindow();
   createMenu();
   setupAutoUpdater();
+  mcp.init().catch(error => console.error('MCP server:', error));
+});
+
+app.on('will-quit', () => {
+  mcp?.stop();
 });
 
 app.on('window-all-closed', () => {

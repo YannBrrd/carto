@@ -13,6 +13,13 @@ export interface MenuDeps {
   openHelp: (section?: string) => void;
   checkForUpdates: () => void;
   showAbout: () => void;
+  /** Control by AI clients (MCP server): handled in the main process */
+  mcp: {
+    enabled: boolean;
+    toggle: () => void;
+    copyConfig: () => void;
+    regenerateToken: () => void;
+  };
 }
 
 export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemConstructorOptions[] {
@@ -60,6 +67,10 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
           ],
         },
         command('Export par lot…', 'batch-export', !state.busy),
+        separator,
+        { label: 'Pilotage par IA (MCP)', type: 'checkbox', checked: deps.mcp.enabled, click: deps.mcp.toggle },
+        { label: 'Copier la configuration MCP', click: deps.mcp.copyConfig },
+        { label: 'Régénérer le jeton MCP…', click: deps.mcp.regenerateToken },
         ...(mac ? [] : [separator, { role: 'quit', label: 'Quitter' } as MenuItemConstructorOptions]),
       ],
     },

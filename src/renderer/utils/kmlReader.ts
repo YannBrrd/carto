@@ -49,7 +49,7 @@ function readRing(text: string, polygonNumber: number): number[][] {
 
 // Whether a ring encloses no area: its shoelace area is negligible next to its extent
 // (aligned points give a rounding residue, not an exact zero)
-function hasNoArea(points: number[][]): boolean {
+export function hasNoArea(points: number[][]): boolean {
   const doubleArea = points.reduce((sum, [y1, x1], i) => {
     const [y2, x2] = points[(i + 1) % points.length];
     return sum + x1 * y2 - x2 * y1;

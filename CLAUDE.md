@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Carto is a cross-platform Electron desktop application for interactive map editing. Users draw up to 5 polygonal zones on OpenStreetMap, style the map (presets, a style editor or Maperitive-like rulesets), recolor individual features, and export SVG, PNG, JPEG or georeferenced PDF (GeoPDF) files, or the zones as KML. The map preview is WYSIWYG: it draws the same features, in the same order and style, as the SVG export.
+Carto is a cross-platform Electron desktop application for interactive map editing. Users draw up to 5 polygonal zones on OpenStreetMap (or let an AI client do it through MCP), style the map (presets, a style editor or Maperitive-like rulesets), recolor individual features, and export SVG, PNG, JPEG or georeferenced PDF (GeoPDF) files, or the zones as KML. The map preview is WYSIWYG: it draws the same features, in the same order and style, as the SVG export.
 
 **Tech Stack:** Electron 39 + React 18 + TypeScript + Leaflet (canvas renderer) + Overpass API + Vitest
 
@@ -51,8 +51,15 @@ Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsc
 - Data sources (`BatchRenderer.fetchData` gives the data and its `source`: `network`, `cache` or `file`; `rendererFor` picks the renderer): Overpass through a 30-day gzip disk cache in the main process (`overpassCache.ts`, `userData/overpass-cache`, purged at the start of a batch, `--refresh` skips it), or an OSM PBF extract (`--osm`). The batch pauses only after a download and never retries local data
 - PBF extracts (`src/main/osm/`): `pbfFile.ts` decodes blocks (minimal protobuf reader, raw and zlib blobs, no dependency); `osmExtract.ts` (`buildOsmStore`) reads the file in four passes (multipolygons, nodes in the territory bounds, ways touching them, outside nodes of the kept ways) into typed arrays with shared tag sets and a grid index, and answers each territory as the Overpass query of its bounds would (`>;` included). The tag filter is `OSM_FILTER` (`osmData.ts`), the one the Overpass query is built from, sent by the renderer. The runner calls `prepare` with the bounds of the territories to export before the first one, and `close` at the end. Test PBF files are written by `src/main/osm/testing/pbfWriter.ts` (excluded from the build)
 
+**Control by AI clients (MCP)** (`src/main/mcp/`): one MCP server, in the main process of the open application, whose tools act on the window the user sees (`tools.ts`, `registerCartoTools`: state, address search, view, zones, style, options, export). Opt-in: Fichier › Pilotage par IA (MCP) (preference `mcpEnabled`), or `--mcp-serve` for one session.
+- HTTP (`httpServer.ts`): Streamable HTTP, stateless, `POST /mcp` and `GET /health` on `127.0.0.1:47821`; every request needs the bearer token, and requests with an `Origin` or another `Host` are refused (`httpGuard.ts`, DNS rebinding). Port and token in `userData/mcp.json` (`endpointFile.ts`), kept across sessions; Fichier › Régénérer le jeton MCP… renews it
+- stdio: `carto --mcp` (`cliArgs.ts`) starts the same binary in Node mode (`ELECTRON_RUN_AS_NODE`, stdio inherited) running `stdioRelay.ts`: on Windows the Electron main process gets no stdin. The relay finds `mcp.json` (`endpointCandidates`), starts the application with `--mcp-serve` when `/health` does not answer (`ensureServer`), then passes the messages both ways (`pipeTransports`). stdio and HTTP clients drive the same window
+- Main → window: `mcp-command` `{id, name, args}` (`MCP_COMMANDS`, `protocol.ts`), answered by `mcp-result` (`rendererBridge.ts`: ids, timeouts, waits for `mcp-ready`, fails pending commands on reload). In the window, one listener (`mcpRegistry.ts`) and the handlers of the component that owns each state (`useMcpCommands`): `MapEditor` (map state, view, zones, map options, export), `App` (styles, offline mode). Replacing or clearing zones asks the user (`window.confirm`)
+- Exports of AI clients: `handleExport(format, target)` writes through `mcp-save-output` into `Documents/Carto MCP` (preference `mcpOutputDir`), relative paths only, extension of the format, an existing file only with `overwrite` (`outputPolicy.ts`)
+- Fichier › Copier la configuration MCP gives the client declarations (`clientConfig.ts`); the portable Windows build is named by `PORTABLE_EXECUTABLE_FILE`
+
 **IPC Pattern:**
-- Main process exposes `save-svg`, `save-png`, `save-jpeg`, `save-pdf`, `save-pdf-buffer`, `save-kml`, `save-kml-beside`, `open-osm-file`, `open-kml-file`, `read-osm-file` (the file of last time, at startup) and update handlers in `main.ts`, and the `batch-*` handlers in `batchMain.ts` (`window.electronAPI.batch`: relative paths with `/`, never outside the chosen folders)
+- Main process exposes `save-svg`, `save-png`, `save-jpeg`, `save-pdf`, `save-pdf-buffer`, `save-kml`, `save-kml-beside`, `open-osm-file`, `open-kml-file`, `read-osm-file` (the file of last time, at startup) and update handlers in `main.ts`, the `batch-*` handlers in `batchMain.ts`, and `mcp-result`, `mcp-ready`, `mcp-save-output` in `mcp/mcpMain.ts` (`window.electronAPI.batch`: relative paths with `/`, never outside the chosen folders)
 - Preload script (`preload.ts`) creates the `window.electronAPI` bridge
 - Renderer calls e.g. `window.electronAPI.saveSvg()` for file operations
 - Window interface extended in `types.ts`
@@ -141,6 +148,11 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/main/overpassCache.ts` | Disk cache of the batch Overpass answers (30 days, gzip, atomic writes, purge) |
 | `src/main/osm/pbfFile.ts` | OSM PBF reading, block by block (`readPbfBlocks`, `decodePrimitiveBlock`) |
 | `src/main/osm/osmExtract.ts` | Territory data from a PBF extract (`buildOsmStore`, `query`) |
+| `src/main/mcp/mcpMain.ts` | MCP server in the application (`setupMcp`: start/stop, menu commands, IPC) and `carto --mcp` (`runMcpRelay`) |
+| `src/main/mcp/tools.ts` | MCP tools (zod schemas, French errors), on an injected `invoke` |
+| `src/main/mcp/stdioRelay.ts` | stdio relay of `carto --mcp`, Node mode, no Electron API |
+| `src/renderer/mcp/zoneInput.ts` | Zones of an AI client (polygons, KML, bbox) checked as a territory KML; `describeZones` |
+| `src/renderer/utils/nominatim.ts` | Place search (`searchPlaces`, one request per second), address field and MCP |
 | `src/main/cliArgs.ts` | Command line parsing and usage (`parseCliArgs`, `CLI_USAGE`) |
 | `src/main/preferencesStore.ts` | Preferences file (`get-preference`, `set-preference`): read once, kept in memory, writes one after the other through a temporary file; a file that is not JSON is kept as `.corrupt` |
 | `src/main/companionFile.ts` | File written beside an exported file with the same name (`companionPath`, `writeCompanionFile`); write error messages in `fileErrors.ts` |

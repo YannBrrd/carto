@@ -1,20 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { searchPlaces, PlaceResult } from '../utils/nominatim';
 
 interface AddressSearchProps {
   onLocationSelect: (lat: number, lon: number, displayName: string, boundingbox?: [number, number, number, number]) => void;
 }
 
-interface NominatimResult {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
-  boundingbox?: string[];
-}
-
 const AddressSearch: React.FC<AddressSearchProps> = ({ onLocationSelect }) => {
   const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<NominatimResult[]>([]);
+  const [suggestions, setSuggestions] = useState<PlaceResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -50,20 +43,9 @@ const AddressSearch: React.FC<AddressSearchProps> = ({ onLocationSelect }) => {
     searchTimeout.current = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&addressdetails=1`,
-          {
-            headers: {
-              'User-Agent': 'Carto Map Editor App',
-            },
-          }
-        );
-        
-        if (response.ok) {
-          const data: NominatimResult[] = await response.json();
-          setSuggestions(data);
-          setShowSuggestions(data.length > 0);
-        }
+        const data = await searchPlaces(query);
+        setSuggestions(data);
+        setShowSuggestions(data.length > 0);
       } catch (error) {
         console.error('Error fetching address suggestions:', error);
       } finally {
@@ -85,9 +67,8 @@ const AddressSearch: React.FC<AddressSearchProps> = ({ onLocationSelect }) => {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleSelectSuggestion = (result: NominatimResult) => {
-    const lat = parseFloat(result.lat);
-    const lon = parseFloat(result.lon);
+  const handleSelectSuggestion = (result: PlaceResult) => {
+    const { lat, lon } = result;
 
     // Hide suggestions immediately
     setShowSuggestions(false);
@@ -99,18 +80,13 @@ const AddressSearch: React.FC<AddressSearchProps> = ({ onLocationSelect }) => {
       inputRef.current.blur();
     }
 
-    // Parse bounding box if available: [south, north, west, east]
-    const boundingbox = result.boundingbox
-      ? [
-          parseFloat(result.boundingbox[0]), // south
-          parseFloat(result.boundingbox[1]), // north
-          parseFloat(result.boundingbox[2]), // west
-          parseFloat(result.boundingbox[3])  // east
-        ] as [number, number, number, number]
+    // Bounding box as the callback takes it: [south, north, west, east]
+    const boundingbox = result.bbox
+      ? [result.bbox.south, result.bbox.north, result.bbox.west, result.bbox.east] as [number, number, number, number]
       : undefined;
 
     // Call the location select callback
-    onLocationSelect(lat, lon, result.display_name, boundingbox);
+    onLocationSelect(lat, lon, result.displayName, boundingbox);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -176,12 +152,12 @@ const AddressSearch: React.FC<AddressSearchProps> = ({ onLocationSelect }) => {
         <ul className="suggestions-list">
           {suggestions.map((result, index) => (
             <li
-              key={result.place_id}
+              key={result.id}
               className={`suggestion-item ${index === selectedIndex ? 'selected' : ''}`}
               onClick={() => handleSelectSuggestion(result)}
               onMouseEnter={() => setSelectedIndex(index)}
             >
-              📍 {result.display_name}
+              📍 {result.displayName}
             </li>
           ))}
         </ul>

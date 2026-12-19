@@ -2,9 +2,12 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { MapContainer, TileLayer, FeatureGroup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { RenderStyle, ColorOverridesState, ColorEditMode, ElementCategory, MultiZoneState, Zone } from '../types';
-import { MAX_ZONES, mergeZoneRings } from '../utils/zoneUtils';
+import { MAX_ZONES, mergeZoneRings, generateZoneId } from '../utils/zoneUtils';
 import { readTerritoryKml } from '../utils/kmlReader';
 import { useMenuActions, useMenuState } from '../hooks/useAppMenu';
+import { useMcpCommands } from '../hooks/useMcpCommands';
+import { describeZones, zonesFromInput, Bbox, ZoneInput } from '../mcp/zoneInput';
+import { searchPlaces } from '../utils/nominatim';
 import { clearAllCaches } from '../utils/osmData';
 import { objectFingerprint } from '../utils/geometry';
 import type { OverlayLayer } from '../utils/osmOverlay';
@@ -729,6 +732,19 @@ const MapEditor: React.FC<MapEditorProps> = ({
 
   // Export functions are handled by useExport hook
 
+  // Imported zones replace the others, after confirmation when there are some (false: refused)
+  const replaceZones = (zones: Zone[], source: string, question: string): boolean => {
+    const count = multiZoneState.zones.length;
+    const current = count > 1 ? `les ${count} zones actuelles` : 'la zone actuelle';
+    if (count > 0 && !window.confirm(question.replace('{current}', current))) return false;
+    clearDrawing();
+    onReplaceZones(zones);
+    const n = zones.length;
+    setStatusMessage(`${n} zone${n > 1 ? 's importées' : ' importée'} depuis ${source}`);
+    map?.fitBounds(L.latLngBounds(zones.flatMap(zone => zone.coordinates as [number, number][])), { padding: [20, 20] });
+    return true;
+  };
+
   // The polygons of a KML file replace the zones (the file is checked before anything is lost)
   const handleOpenKml = async () => {
     const file = await window.electronAPI.openKmlFile();
@@ -741,15 +757,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
       setStatusMessage(`Erreur : ${file.fileName} ne peut pas être importé. ${read.message}`);
       return;
     }
-    const count = multiZoneState.zones.length;
-    if (count > 0 && !window.confirm(`Remplacer ${count > 1 ? `les ${count} zones actuelles` : 'la zone actuelle'} et leurs recolorations par celles de ${file.fileName} ?`)) {
-      return;
-    }
-    clearDrawing();
-    onReplaceZones(read.zones);
-    const n = read.zones.length;
-    setStatusMessage(`${n} zone${n > 1 ? 's importées' : ' importée'} depuis ${file.fileName}`);
-    map?.fitBounds(L.latLngBounds(read.zones.flatMap(zone => zone.coordinates as [number, number][])), { padding: [20, 20] });
+    replaceZones(read.zones, file.fileName ?? 'le fichier', `Remplacer {current} et leurs recolorations par celles de ${file.fileName} ?`);
   };
 
   // Commands of the application menu, and what it may offer
@@ -831,6 +839,100 @@ const MapEditor: React.FC<MapEditorProps> = ({
       map.once('click', removeMarker);
     }
   };
+
+  // Commands of AI clients (MCP): the user sees each of them on the map
+  const viewOf = (current: L.Map) => {
+    const bounds = current.getBounds();
+    const center = current.getCenter();
+    return {
+      center: { lat: center.lat, lon: center.lng },
+      zoom: current.getZoom(),
+      bbox: { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() },
+    };
+  };
+  const notBusy = () => {
+    if (busy) throw new Error('Carto est occupé (zone en cours de dessin ou export en cours). Réessayez ensuite.');
+  };
+  const MAP_OPTIONS = {
+    allStreetNames: 'forceAllLabels', exteriorVeil: 'exteriorOverlay', houseNumbers: 'showHouseNumbers',
+  } as const;
+  useMcpCommands({
+    'get-map-state': () => ({
+      zones: describeZones(multiZoneState.zones),
+      activeZoneId: multiZoneState.activeZoneId,
+      maxZones: MAX_ZONES,
+      view: map ? viewOf(map) : null,
+      options: {
+        poi: showPOI, compass: showCompass, houseNumbers: showHouseNumbers, allStreetNames: forceAllLabels,
+        exteriorVeil: exteriorOverlay, kmlAlongside,
+      },
+      busy,
+      status: statusMessage,
+    }),
+    'search-address': ({ query, limit }: { query: string; limit?: number }) => searchPlaces(query, limit ?? 5),
+    'set-view': async ({ place, bbox, center, zoom }: {
+      place?: string; bbox?: Bbox; center?: { lat: number; lon: number }; zoom?: number;
+    }) => {
+      if (!map) throw new Error('La carte n\'est pas prête.');
+      if (place) {
+        const [found] = await searchPlaces(place, 1);
+        if (!found) throw new Error(`Lieu introuvable : ${place}.`);
+        const box = found.bbox ? [found.bbox.south, found.bbox.north, found.bbox.west, found.bbox.east] as [number, number, number, number] : undefined;
+        handleLocationSelect(found.lat, found.lon, found.displayName, box);
+        if (zoom !== undefined) map.setZoom(zoom, { animate: false });
+        return { place: found.displayName, ...viewOf(map) };
+      }
+      if (bbox) map.fitBounds([[bbox.south, bbox.west], [bbox.north, bbox.east]], { animate: false, maxZoom: 18 });
+      else if (center) map.setView([center.lat, center.lon], zoom ?? map.getZoom(), { animate: false });
+      else if (zoom !== undefined) map.setZoom(zoom, { animate: false });
+      return viewOf(map);
+    },
+    'set-zones': ({ mode, ...input }: ZoneInput & { mode: 'replace' | 'append' }) => {
+      notBusy();
+      const read = zonesFromInput(input);
+      if (!read.ok) throw new Error(read.message);
+      if (mode === 'append') {
+        const total = multiZoneState.zones.length + read.zones.length;
+        if (total > MAX_ZONES) throw new Error(`${total} zones : ${MAX_ZONES} au maximum.`);
+        read.zones.forEach(zone => onAddZone({ ...zone, id: generateZoneId() }));
+        const all = [...multiZoneState.zones, ...read.zones].flatMap(zone => zone.coordinates as [number, number][]);
+        map?.fitBounds(L.latLngBounds(all), { padding: [20, 20] });
+        setStatusMessage(`${read.zones.length} zone(s) ajoutée(s) par l'assistant IA.`);
+        return { zoneCount: total };
+      }
+      const replaced = replaceZones(read.zones, 'l\'assistant IA',
+        'Un assistant IA demande de remplacer {current} et leurs recolorations. Accepter ?');
+      if (!replaced) return { cancelled: true, message: 'L\'utilisateur a refusé de remplacer les zones.' };
+      return { zoneCount: read.zones.length };
+    },
+    'clear-zones': () => {
+      notBusy();
+      if (multiZoneState.zones.length === 0) return { zoneCount: 0 };
+      if (!window.confirm('Un assistant IA demande d\'effacer toutes les zones et leurs recolorations. Accepter ?')) {
+        return { cancelled: true, message: 'L\'utilisateur a refusé d\'effacer les zones.' };
+      }
+      clearDrawing();
+      setStatusMessage('Zones effacées par l\'assistant IA.');
+      return { zoneCount: 0 };
+    },
+    'set-map-option': ({ option, value }: { option: 'poi' | 'compass' | keyof typeof MAP_OPTIONS; value: boolean }) => {
+      if (option === 'poi') setShowPOI(value);
+      else if (option === 'compass') setShowCompass(value);
+      else if (option in MAP_OPTIONS) updateExportOption(MAP_OPTIONS[option], value);
+      else throw new Error(`Option inconnue : ${String(option)}.`);
+      return { option, value };
+    },
+    'export': async ({ format, path, overwrite, kmlAlongside: alongside }: {
+      format: ExportFormat; path: string; overwrite: boolean; kmlAlongside?: boolean;
+    }) => {
+      notBusy();
+      if (multiZoneState.zones.length === 0) throw new Error('Aucune zone à exporter : définissez d\'abord des zones.');
+      setExportFormat(format);
+      const result = await handleExport(format, { path, overwrite, kmlAlongside: alongside });
+      if (!result.success) throw new Error(result.error ?? 'Export annulé.');
+      return result;
+    },
+  });
 
   return (
     <>

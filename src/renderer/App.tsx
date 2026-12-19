@@ -13,6 +13,7 @@ import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
 import { useOfflineFile } from './hooks/useOfflineFile';
 import { useMenuActions, useMenuState } from './hooks/useAppMenu';
+import { useMcpCommands } from './hooks/useMcpCommands';
 import { DEFAULT_FONT_FAMILY } from './constants/fonts';
 
 const STORAGE_KEY = 'carto-custom-styles';
@@ -445,6 +446,32 @@ const App: React.FC = () => {
   useMenuState({
     canDeleteStyle: !(presets.find(p => p.id === activePresetId)?.isBuiltIn ?? true),
     offlineMode: offlineMode.enabled,
+  });
+
+  // Commands of AI clients (MCP) on the styles and the offline mode
+  useMcpCommands({
+    'get-app-state': () => ({
+      styles: presets.map(preset => ({ id: preset.id, name: preset.name, builtIn: preset.isBuiltIn })),
+      activeStyleId: activePresetId,
+      unsavedStyleChanges: hasUnsavedChanges,
+      offline: { enabled: offlineMode.enabled, fileName: offlineMode.fileName },
+    }),
+    'select-style': ({ styleId }: { styleId: string }) => {
+      if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
+      if (!presets.some(preset => preset.id === styleId)) {
+        throw new Error(`Style inconnu : ${styleId}. Styles : ${presets.map(preset => preset.id).join(', ')}.`);
+      }
+      handleSelectPreset(styleId);
+      return { activeStyleId: styleId };
+    },
+    'set-offline': ({ value }: { value: boolean }) => {
+      if (isLoadingOfflineFile) throw new Error('Le fichier OSM est en cours de chargement. Réessayez ensuite.');
+      if (value && !offlineMode.fileName) {
+        throw new Error('Aucun fichier OSM chargé : l\'utilisateur doit en ouvrir un dans Carto (Fichier › Ouvrir un fichier OSM…).');
+      }
+      handleToggleOfflineMode(value);
+      return { offline: value };
+    },
   });
 
   // Cancel style editing

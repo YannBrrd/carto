@@ -1,5 +1,6 @@
 import type { MenuAction, MenuState } from '../main/menuActions';
 import type { CliBatchApi } from './batch/cliBatch';
+import type { McpExportFormat } from '../main/mcp/protocol';
 // Railway types with a style of their own; 'tunnel' styles every underground railway
 export type RailwayKey = 'rail' | 'lightRail' | 'tram' | 'subway' | 'tunnel';
 
@@ -293,6 +294,20 @@ declare global {
       getPreference: <T = unknown>(key: string) => Promise<T | null>;
       setPreference: (key: string, value: unknown) => Promise<{ success: boolean }>;
       getAllPreferences: () => Promise<Record<string, unknown>>;
+      /** Control by AI clients (MCP): commands of the main process and their results */
+      mcp: {
+        onCommand: (callback: (message: unknown) => void) => () => void;
+        reply: (result: unknown) => void;
+        /** The command handlers of the window are registered */
+        ready: () => void;
+        /** Writes an export into the MCP output folder, without a dialog */
+        saveOutput: (
+          requested: string,
+          format: McpExportFormat,
+          data: { text: string } | { dataUrl: string } | { bytes: ArrayBuffer },
+          overwrite: boolean,
+        ) => Promise<{ success: boolean; path?: string; error?: string }>;
+      };
       /** Batch export: files of the batch, folder and profile dialogs, command line job */
       batch: CliBatchApi & {
         chooseFolder: (title: string) => Promise<string | null>;

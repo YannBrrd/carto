@@ -1,0 +1,188 @@
+/**
+ * MCP server in the main process: the HTTP server of the application (on when the user turns
+ * on Fichier › Pilotage par IA, or for a session started by `carto --mcp`), its IPC with the
+ * window, the menu commands, and the stdio relay of `carto --mcp`
+ */
+
+import { app, BrowserWindow, clipboard, dialog, ipcMain } from 'electron';
+import { spawn } from 'child_process';
+import * as path from 'path';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { PreferencesStore } from '../preferencesStore';
+import type { BatchOutputData } from '../batchFiles';
+import { createRendererBridge } from './rendererBridge';
+import { registerCartoTools } from './tools';
+import { startMcpHttpServer, McpHttpServer } from './httpServer';
+import { loadOrCreateEndpoint, McpEndpoint, newToken, writeEndpoint } from './endpointFile';
+import { saveMcpOutput } from './outputPolicy';
+import { mcpClientConfig } from './clientConfig';
+import { MCP_EXPORT_FORMATS, McpExportFormat } from './protocol';
+
+const PREF_ENABLED = 'mcpEnabled';
+const PREF_OUTPUT_DIR = 'mcpOutputDir';
+
+const INSTRUCTIONS = `Carto est un éditeur de cartes OpenStreetMap ouvert sous les yeux de l'utilisateur.
+Appelez d'abord carto_get_state. Les zones (5 au plus) délimitent la carte exportée : placez la vue
+(carto_set_view), définissez les zones (carto_set_zones), choisissez un style (carto_select_style),
+puis exportez (carto_export) dans le dossier des exports. Remplacer ou effacer des zones demande
+une confirmation à l'utilisateur dans Carto.`;
+
+const endpointPath = () => path.join(app.getPath('userData'), 'mcp.json');
+
+// Executable and arguments that start this application (the app folder in development).
+// The portable Windows build runs from a temporary copy: give the portable file
+const launchCommand = (): { command: string; args: string[] } => ({
+  command: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath,
+  args: app.isPackaged ? [] : [app.getAppPath()],
+});
+
+export interface McpController {
+  isEnabled: () => boolean;
+  /** Reads the preference and starts the server when it is on */
+  init: () => Promise<void>;
+  toggle: () => Promise<void>;
+  copyConfig: () => Promise<void>;
+  regenerateToken: () => Promise<void>;
+  /** The window starts loading a page: its command handlers are gone */
+  windowLoading: () => void;
+  stop: () => Promise<void>;
+}
+
+export function setupMcp(options: {
+  getWindow: () => BrowserWindow | null;
+  preferences: () => PreferencesStore;
+  /** On for this session whatever the preference (started by `carto --mcp`) */
+  serveForSession: boolean;
+  /** The menu shows the new state */
+  onChange: () => void;
+}): McpController {
+  let enabled = false;
+  let outputDir = path.join(app.getPath('documents'), 'Carto MCP');
+  let server: McpHttpServer | null = null;
+
+  const bridge = createRendererBridge(message => {
+    const window = options.getWindow();
+    if (!window || window.isDestroyed()) return false;
+    window.webContents.send('mcp-command', message);
+    return true;
+  });
+
+  const fromMainWindow = (sender: Electron.WebContents) => options.getWindow()?.webContents === sender;
+  ipcMain.on('mcp-result', (event, value: unknown) => {
+    if (fromMainWindow(event.sender)) bridge.receive(value);
+  });
+  ipcMain.on('mcp-ready', event => {
+    if (fromMainWindow(event.sender)) bridge.setReady(true);
+  });
+  ipcMain.handle('mcp-save-output', async (event, requested: unknown, format: unknown, data: BatchOutputData, overwrite: unknown) => {
+    if (!fromMainWindow(event.sender)) return { success: false, error: 'Fenêtre non autorisée.' };
+    if (typeof requested !== 'string' || !(MCP_EXPORT_FORMATS as readonly unknown[]).includes(format)) {
+      return { success: false, error: 'Export invalide.' };
+    }
+    return saveMcpOutput(outputDir, requested, format as McpExportFormat, data, overwrite === true);
+  });
+
+  const createServer = () => {
+    const mcp = new McpServer({ name: 'carto', version: app.getVersion() }, { instructions: INSTRUCTIONS });
+    registerCartoTools(mcp, { invoke: bridge.invoke, outputDir: () => outputDir });
+    return mcp;
+  };
+
+  const start = async (endpoint?: McpEndpoint) => {
+    if (server) return;
+    const { port, token } = endpoint ?? await loadOrCreateEndpoint(endpointPath());
+    try {
+      server = await startMcpHttpServer({ port, token, createServer, isReady: bridge.isReady });
+    } catch (error) {
+      const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
+      dialog.showErrorBox('Pilotage par IA (MCP)', inUse
+        ? `Le port ${port} est déjà utilisé, peut-être par une autre fenêtre de Carto. Le pilotage par IA reste désactivé dans celle-ci.`
+        : `Le serveur MCP n'a pas pu démarrer : ${String(error)}`);
+      enabled = false;
+      options.onChange();
+    }
+  };
+
+  const stop = async () => {
+    const running = server;
+    server = null;
+    await running?.close();
+  };
+
+  return {
+    isEnabled: () => enabled,
+
+    async init() {
+      const prefs = options.preferences();
+      const savedDir = await prefs.get(PREF_OUTPUT_DIR);
+      if (typeof savedDir === 'string' && path.isAbsolute(savedDir)) outputDir = savedDir;
+      enabled = options.serveForSession || (await prefs.get(PREF_ENABLED)) === true;
+      options.onChange();
+      if (enabled) await start();
+    },
+
+    async toggle() {
+      enabled = !enabled;
+      await options.preferences().set(PREF_ENABLED, enabled);
+      options.onChange();
+      if (enabled) await start();
+      else await stop();
+    },
+
+    async copyConfig() {
+      const { port, token } = await loadOrCreateEndpoint(endpointPath());
+      clipboard.writeText(mcpClientConfig({ ...launchCommand(), port, token }));
+      const window = options.getWindow();
+      const message: Electron.MessageBoxOptions = {
+        type: 'info',
+        title: 'Pilotage par IA (MCP)',
+        message: 'Configuration MCP copiée dans le presse-papiers.',
+        detail: `Collez-la dans la configuration de votre client IA (Claude Desktop, Claude Code, Gemini CLI, Cursor...).${enabled ? '' : '\n\nLes clients HTTP demandent d\'activer Fichier › Pilotage par IA (MCP) ; les clients stdio démarrent Carto au besoin.'}\n\nLes exports sont écrits dans ${outputDir}.`,
+      };
+      if (window) await dialog.showMessageBox(window, message);
+      else await dialog.showMessageBox(message);
+    },
+
+    async regenerateToken() {
+      const window = options.getWindow();
+      const question: Electron.MessageBoxOptions = {
+        type: 'question',
+        title: 'Régénérer le jeton MCP',
+        message: 'Créer un nouveau jeton d\'accès ?',
+        detail: 'Les clients HTTP configurés avec l\'ancien jeton ne pourront plus piloter Carto. Les clients stdio (carto --mcp) ne sont pas concernés.',
+        buttons: ['Régénérer', 'Annuler'],
+        defaultId: 1,
+        cancelId: 1,
+      };
+      const { response } = window ? await dialog.showMessageBox(window, question) : await dialog.showMessageBox(question);
+      if (response !== 0) return;
+      const current = await loadOrCreateEndpoint(endpointPath());
+      const endpoint = { ...current, token: newToken() };
+      await writeEndpoint(endpointPath(), endpoint);
+      if (server) {
+        await stop();
+        await start(endpoint);
+      }
+    },
+
+    windowLoading: () => bridge.setReady(false),
+    stop,
+  };
+}
+
+/**
+ * `carto --mcp`: the relay runs in Node mode (stdioRelay.ts), the only one that reads stdin
+ * on Windows, with the stdio of this process. Settles with its exit code
+ */
+export function runMcpRelay(): Promise<number> {
+  app.dock?.hide();
+  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+  const child = spawn(process.execPath, [path.join(__dirname, 'stdioRelay.js')], { stdio: 'inherit', env, windowsHide: true });
+  return new Promise(resolve => {
+    child.on('exit', code => resolve(code ?? 2));
+    child.on('error', error => {
+      process.stderr.write(`[carto mcp] Erreur : ${String(error)}\n`);
+      resolve(2);
+    });
+  });
+}

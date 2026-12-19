@@ -1,0 +1,30 @@
+// @vitest-environment node
+import { describe, it, expect } from 'vitest';
+import { mcpClientConfig } from './clientConfig';
+
+describe('mcpClientConfig', () => {
+  const text = mcpClientConfig({
+    command: 'C:\\Program Files\\Carto\\Carto.exe', args: [], port: 47821, token: 'the-token',
+  });
+
+  it('gives the stdio declaration as JSON', () => {
+    const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+    expect(JSON.parse(json)).toEqual({
+      mcpServers: { carto: { command: 'C:\\Program Files\\Carto\\Carto.exe', args: ['--mcp'] } },
+    });
+  });
+
+  it('quotes a path with spaces in the Claude Code command', () => {
+    expect(text).toContain('claude mcp add carto -- "C:\\Program Files\\Carto\\Carto.exe" --mcp');
+  });
+
+  it('gives the HTTP address and the token', () => {
+    expect(text).toContain('http://127.0.0.1:47821/mcp');
+    expect(text).toContain('Authorization: Bearer the-token');
+  });
+
+  it('keeps the arguments of development before --mcp', () => {
+    const dev = mcpClientConfig({ command: 'electron', args: ['/repo'], port: 1, token: 't' });
+    expect(dev).toContain('"args": [\n        "/repo",\n        "--mcp"\n      ]');
+  });
+});

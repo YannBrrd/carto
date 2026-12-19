@@ -39,6 +39,7 @@
         <li><a href="#couleurs">Recolorer des éléments</a></li>
         <li><a href="#export">Exporter</a></li>
         <li><a href="#lot">Export par lot</a></li>
+        <li><a href="#ia">Pilotage par IA (MCP)</a></li>
         <li><a href="#menus">Menus</a></li>
         <li><a href="#raccourcis">Raccourcis clavier</a></li>
         <li><a href="#problemes">En cas de problème</a></li>
@@ -172,6 +173,24 @@
       <p>Sans <code>--profile</code>, la commande reprend les réglages du dernier lot lancé dans l’application.</p>
     </section>
 
+    <section id="ia">
+      <h2>Pilotage par IA (MCP)</h2>
+      <p>Un assistant IA compatible MCP (Model Context Protocol), comme Claude, Gemini CLI, Cursor ou ChatGPT, peut piloter Carto : chercher un lieu, placer la carte, définir les zones, choisir le style, activer les options d’affichage et exporter. Vous voyez chaque action sur la carte.</p>
+      <ol>
+        <li><span class="menu">Fichier › Copier la configuration MCP</span> copie dans le presse-papiers la déclaration de Carto pour les clients IA.</li>
+        <li>Collez-la dans la configuration MCP de votre client (Claude Desktop, Claude Code, Gemini CLI, Cursor…). Ces clients lancent <code>carto --mcp</code>, qui démarre Carto s’il n’est pas ouvert.</li>
+        <li>Pour un client qui se connecte par une adresse HTTP, cochez <span class="menu">Fichier › Pilotage par IA (MCP)</span> : Carto écoute alors sur <code>http://127.0.0.1:47821/mcp</code>, et le client donne le jeton copié avec la configuration.</li>
+      </ol>
+      <p>Les exports de l’assistant sont écrits sans boîte de dialogue dans le dossier <code>Documents/Carto MCP</code>, jamais ailleurs. Un fichier existant n’est remplacé que si l’assistant le demande.</p>
+      <h3>Sécurité</h3>
+      <ul>
+        <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
+        <li>Remplacer ou effacer les zones demande toujours votre accord dans Carto.</li>
+        <li>Le jeton donne le contrôle de Carto : ne le partagez pas. <span class="menu">Fichier › Régénérer le jeton MCP…</span> en crée un nouveau ; les clients HTTP devront le reprendre.</li>
+        <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. À réserver aux essais.</li>
+      </ul>
+    </section>
+
     <section id="menus">
       <h2>Menus</h2>
       <h3>Fichier</h3>
@@ -181,6 +200,7 @@
         <li><span class="menu">Mode hors-ligne</span> : active ou coupe le <a href="#donnees">mode hors-ligne</a>.</li>
         <li><span class="menu">Exporter</span> : SVG, PNG, JPEG, PDF géoréférencé ou KML des zones (<a href="#export">détails</a>).</li>
         <li><span class="menu">Export par lot…</span> : <a href="#lot">exporte un dossier de KML</a>.</li>
+        <li><span class="menu">Pilotage par IA (MCP)</span>, <span class="menu">Copier la configuration MCP</span>, <span class="menu">Régénérer le jeton MCP…</span> : voir <a href="#ia">Pilotage par IA</a>.</li>
       </ul>
       <h3>Zones</h3>
       <ul>
@@ -243,6 +263,11 @@
     <section id="nouveautes">
       <h2>Nouveautés</h2>
       <p>Quand une nouvelle version est disponible, le bandeau de mise à jour propose aussi ses <span class="menu">Nouveautés</span> avant de la télécharger.</p>
+
+      <h3>Version 2.4</h3>
+      <ul>
+        <li><strong>Pilotage par IA (MCP)</strong> : Claude, Gemini CLI, Cursor ou un autre assistant compatible MCP peut chercher un lieu, définir les zones, choisir le style et exporter la carte, sous vos yeux (<a href="#ia">détails</a>).</li>
+      </ul>
 
       <h3>Version 2.3.1</h3>
       <ul>

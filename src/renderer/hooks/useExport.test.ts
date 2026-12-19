@@ -199,3 +199,57 @@ describe('useExport PNG', () => {
     }
   });
 });
+
+describe('useExport to a given path (AI clients)', () => {
+  const saveOutput = vi.fn();
+
+  beforeEach(() => {
+    saveOutput.mockReset().mockImplementation(async (requested: string, format: string) =>
+      ({ success: true, path: `/out/${requested}.${format === 'jpeg' ? 'jpg' : format}` }));
+    (window as any).electronAPI.mcp = { saveOutput };
+  });
+
+  async function exportTo(format: 'kml' | 'pdf' | 'svg' | 'png', target: { path: string; overwrite: boolean; kmlAlongside?: boolean }, exportOptions = options) {
+    const setStatusMessage = vi.fn();
+    const { result } = renderHook(() => useExport(map, multiZoneState, MAPS_STYLE, exportOptions, undefined, false, setStatusMessage));
+    let outcome: unknown;
+    await act(async () => { outcome = await result.current.handleExport(format, target); });
+    return { outcome, setStatusMessage };
+  }
+
+  it('writes into the MCP folder without a dialog, and gives the path and size', async () => {
+    const { outcome } = await exportTo('svg', { path: 'lyon/centre', overwrite: false });
+    expect(saved.svg).not.toHaveBeenCalled();
+    expect(saveOutput).toHaveBeenCalledWith('lyon/centre', 'svg', { text: expect.stringContaining('<svg') }, false);
+    expect(outcome).toMatchObject({ success: true, path: '/out/lyon/centre.svg' });
+  });
+
+  it('sends the PDF as bytes and the PNG as a data URL, with their size', async () => {
+    const pdf = await exportTo('pdf', { path: 'carte', overwrite: true });
+    expect(saveOutput.mock.calls[0][2].bytes).toBeInstanceOf(ArrayBuffer);
+    expect(saveOutput.mock.calls[0][3]).toBe(true);
+    expect((pdf.outcome as { sizeKB: number }).sizeKB).toBeGreaterThan(0);
+    await exportTo('png', { path: 'carte', overwrite: false });
+    expect(saveOutput.mock.calls[1][2]).toEqual({ dataUrl: PNG });
+  });
+
+  it('writes the zones KML beside the map when the target asks, whatever the option', async () => {
+    const { outcome } = await exportTo('svg', { path: 'carte', overwrite: false, kmlAlongside: true });
+    expect(saved.kmlBeside).not.toHaveBeenCalled();
+    expect(saveOutput).toHaveBeenLastCalledWith('carte', 'kml', { text: expect.stringContaining('<kml') }, false);
+    expect(outcome).toMatchObject({ success: true, kmlPath: '/out/carte.kml' });
+  });
+
+  it('exports the KML format itself to the path', async () => {
+    const { outcome } = await exportTo('kml', { path: 'zones', overwrite: false });
+    expect(saved.kml).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({ success: true, path: '/out/zones.kml' });
+  });
+
+  it('gives the error of the write', async () => {
+    saveOutput.mockResolvedValue({ success: false, error: '/out/carte.svg existe déjà.' });
+    const { outcome, setStatusMessage } = await exportTo('svg', { path: 'carte', overwrite: false });
+    expect(outcome).toEqual({ success: false, error: '/out/carte.svg existe déjà.' });
+    expect(setStatusMessage).toHaveBeenLastCalledWith('Erreur: /out/carte.svg existe déjà.');
+  });
+});
