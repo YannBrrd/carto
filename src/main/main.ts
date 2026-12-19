@@ -15,7 +15,7 @@ import { releaseNotesText } from './releaseNotes';
 import { INITIAL_MENU_STATE, MenuState, parseMenuState } from './menuActions';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
 import { parseCliArgs } from './cliArgs';
-import { registerBatchHandlers, runCliCommand } from './batchMain';
+import { electronHiddenJobs, registerBatchHandlers, runCliCommand } from './batchMain';
 import { setupMcp, runMcpRelay, McpController } from './mcp/mcpMain';
 
 // `carto --batch ...` exports a batch of territories instead of opening the application
@@ -309,6 +309,8 @@ ipcMain.on('menu-state', (_event, value: unknown) => {
 });
 
 registerBatchHandlers(() => mainWindow);
+// Batches of the command line and exports of AI clients, in hidden windows
+const hiddenJobs = electronHiddenJobs(openBatchWindow);
 
 // Control by AI clients (MCP): the server of the application, in the window mode only
 let mcp: McpController | null = null;
@@ -320,7 +322,7 @@ app.on('ready', () => {
   }
   if (cliCommand.mode !== 'gui') {
     configureSession();
-    runCliCommand(cliCommand, openBatchWindow).catch(error => {
+    runCliCommand(cliCommand, hiddenJobs).catch(error => {
       process.stderr.write(`Erreur : ${String(error)}\n`);
       app.exit(2);
     });
@@ -331,6 +333,7 @@ app.on('ready', () => {
     preferences,
     serveForSession: cliCommand.mcpServe === true,
     onChange: createMenu,
+    hiddenJobs,
   });
   createWindow();
   createMenu();

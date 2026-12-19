@@ -30,6 +30,22 @@ export function appLaunchArgs(relayDir: string): string[] {
   return path.basename(appPath) === 'app.asar' ? ['--mcp-serve'] : [appPath, '--mcp-serve'];
 }
 
+/**
+ * Process that starts the application. On Windows, a child of this process inherits the pipes
+ * of the client (an inheritable handle Electron leaves), which would stay open as long as the
+ * application runs: Start-Process starts it through the shell, which passes no handle
+ */
+export function appLauncher(platform: NodeJS.Platform, exe: string, args: string[]): { command: string; args: string[] } {
+  if (platform !== 'win32') return { command: exe, args };
+  const literal = (text: string) => `'${text.replace(/'/g, "''")}'`;
+  const argument = (arg: string) => literal(/[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg);
+  const argumentList = args.length ? ` -ArgumentList ${args.map(argument).join(',')}` : '';
+  return {
+    command: 'powershell.exe',
+    args: ['-NoProfile', '-NonInteractive', '-Command', `Start-Process -FilePath ${literal(exe)}${argumentList}`],
+  };
+}
+
 async function readFirstEndpoint(files: string[]): Promise<McpEndpoint | null> {
   for (const file of files) {
     const endpoint = await readEndpoint(file);
@@ -63,7 +79,10 @@ export async function runStdioRelay(): Promise<void> {
       // The application itself must not start in Node mode
       const env = { ...process.env };
       delete env.ELECTRON_RUN_AS_NODE;
-      spawn(process.execPath, appLaunchArgs(__dirname), { detached: true, stdio: 'ignore', env }).unref();
+      const launcher = appLauncher(process.platform, process.execPath, appLaunchArgs(__dirname));
+      // Detached, PowerShell would start nothing; it ends once the application is started
+      const detached = process.platform !== 'win32';
+      spawn(launcher.command, launcher.args, { detached, stdio: 'ignore', env, windowsHide: true }).unref();
     },
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
     now: Date.now,

@@ -56,6 +56,8 @@ Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsc
 - stdio: `carto --mcp` (`cliArgs.ts`) starts the same binary in Node mode (`ELECTRON_RUN_AS_NODE`, stdio inherited) running `stdioRelay.ts`: on Windows the Electron main process gets no stdin. The relay finds `mcp.json` (`endpointCandidates`), starts the application with `--mcp-serve` when `/health` does not answer (`ensureServer`), then passes the messages both ways (`pipeTransports`). stdio and HTTP clients drive the same window
 - Main → window: `mcp-command` `{id, name, args}` (`MCP_COMMANDS`, `protocol.ts`), answered by `mcp-result` (`rendererBridge.ts`: ids, timeouts, waits for `mcp-ready`, fails pending commands on reload). In the window, one listener (`mcpRegistry.ts`) and the handlers of the component that owns each state (`useMcpCommands`): `MapEditor` (map state, view, zones, map options, export), `App` (styles, offline mode). Replacing or clearing zones asks the user (`window.confirm`)
 - Exports of AI clients: `handleExport(format, target)` writes through `mcp-save-output` into `Documents/Carto MCP` (preference `mcpOutputDir`), relative paths only, extension of the format, an existing file only with `overwrite` (`outputPolicy.ts`)
+- Exports without the user's window (`exportTools.ts`): `carto_render_territory` (one territory, waits up to 50 s) and `carto_batch_export` (a KML folder, returns at once) run the batch of the command line in a hidden window, with the last batch profile, into the output folder; `carto_export_status` and `carto_export_cancel` follow them (`exportJobs.ts`, one job at a time). The hidden windows of the command line and of these jobs share `hiddenJobs.ts` (`batch-cli-job`, `-log`, `-progress`, `-done`, routed by sender); a territory job carries its zones instead of an input folder (`CliJob.territory`) and writes no report
+- On Windows the relay starts the application through PowerShell `Start-Process` (`appLauncher`): a direct child would inherit the client's stderr pipe (Electron leaves an inheritable handle) and keep it open while the application runs
 - Fichier › Copier la configuration MCP gives the client declarations (`clientConfig.ts`); the portable Windows build is named by `PORTABLE_EXECUTABLE_FILE`
 
 **IPC Pattern:**
@@ -151,6 +153,9 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/main/mcp/mcpMain.ts` | MCP server in the application (`setupMcp`: start/stop, menu commands, IPC) and `carto --mcp` (`runMcpRelay`) |
 | `src/main/mcp/tools.ts` | MCP tools (zod schemas, French errors), on an injected `invoke` |
 | `src/main/mcp/stdioRelay.ts` | stdio relay of `carto --mcp`, Node mode, no Electron API |
+| `src/main/mcp/exportTools.ts` | MCP exports without the window (territory, batch, status, cancel) |
+| `src/main/mcp/exportJobs.ts` | Jobs of those exports: progress, rows, wait, cancel, `describeJob` |
+| `src/main/hiddenJobs.ts` | Hidden windows running batch jobs, for the command line and the AI clients |
 | `src/renderer/mcp/zoneInput.ts` | Zones of an AI client (polygons, KML, bbox) checked as a territory KML; `describeZones` |
 | `src/renderer/utils/nominatim.ts` | Place search (`searchPlaces`, one request per second), address field and MCP |
 | `src/main/cliArgs.ts` | Command line parsing and usage (`parseCliArgs`, `CLI_USAGE`) |

@@ -1,13 +1,15 @@
 /**
- * Batch export of the command line: the main process gives the job to a hidden window,
+ * Batch export of the command line and of AI clients: the main process gives the job to a hidden window,
  * which runs the batch, logs each territory and gives the exit code (0 all exported,
  * 1 a rejection or an error, 2 the batch could not run).
  */
 
 import { BatchProfile, defaultBatchProfile, parseBatchProfile, BatchFormat } from './batchProfile';
-import { BatchRenderer, BatchRow, REPORT_FILE, reportCsv, runBatch, summarizeBatch } from './batchRunner';
+import { BatchProgress, BatchRenderer, BatchRow, REPORT_FILE, reportCsv, runBatch, summarizeBatch } from './batchRunner';
 import { BatchApi, ipcBatchIO, ipcErrorMessage } from './batchIpc';
 import { CacheApi, describePrepare, OsmFileApi, rendererFor } from './batchRender';
+import { zonesFromInput, ZoneInput } from '../mcp/zoneInput';
+import { zonesToKml } from '../utils/kml';
 
 export interface CliJob {
   input: string;
@@ -20,12 +22,19 @@ export interface CliJob {
   refresh: boolean;
   /** OSM PBF extract to read the data from, instead of Overpass */
   osmFile?: string;
+  /**
+   * One territory (AI clients) instead of the KML files of the input folder: its zones, and
+   * the path of its KML in the output folder, which names the outputs. No report
+   */
+  territory?: { file: string; zones: ZoneInput };
 }
 
 export interface CliBatchApi extends BatchApi, CacheApi, OsmFileApi {
   cachePurge(): Promise<number>;
   cliJob(): Promise<CliJob | null>;
   cliLog(line: string, isError?: boolean): void;
+  /** Each territory when it starts, then with its row when it is done */
+  cliProgress?(progress: BatchProgress): void;
   cliDone(code: number): void;
 }
 
@@ -66,7 +75,15 @@ export async function runCliBatch(
   }
   if (job.formats) profile = { ...profile, formats: job.formats };
 
-  const io = ipcBatchIO(api, job.input, job.output);
+  let io = ipcBatchIO(api, job.input, job.output);
+  if (job.territory) {
+    const zones = zonesFromInput(job.territory.zones);
+    if (!zones.ok) return fail(zones.message);
+    const { file } = job.territory;
+    // Read back as a territory KML by the batch; the color is not used
+    const kml = zonesToKml(zones.zones, { borderColor: '#000000' });
+    io = { ...io, listKml: async () => [file], readText: async () => kml };
+  }
   // Reading of the OSM file, logged every 10 % of each phase
   const logged = new Map<string, number>();
   const onPrepareProgress = (progress: { phase: string; fraction: number }) => {
@@ -76,7 +93,9 @@ export async function runCliBatch(
     api.cliLog(describePrepare(progress));
   };
   try {
-    api.cliLog(`Export par lot : ${job.input} -> ${job.output} (${profile.formats.join(', ')})`);
+    api.cliLog(job.territory
+      ? `Export : ${job.territory.file} -> ${job.output} (${profile.formats.join(', ')})`
+      : `Export par lot : ${job.input} -> ${job.output} (${profile.formats.join(', ')})`);
     api.cliLog(job.osmFile ? `Données : ${job.osmFile}` : `Données : Overpass${job.refresh ? ' (retéléchargées)' : ', cache de 30 jours'}`);
     if (!job.osmFile) await api.cachePurge().catch(() => 0);
     const rows = await runBatch({
@@ -86,10 +105,18 @@ export async function runCliBatch(
       profile,
       overwrite: job.overwrite,
       sleep: options.sleep,
-      onProgress: ({ index, total, row }) => { if (row) api.cliLog(rowLine(index, total, row), row.status === 'error'); },
+      onProgress: progress => {
+        api.cliProgress?.(progress);
+        const { index, total, row } = progress;
+        if (row) api.cliLog(rowLine(index, total, row), row.status === 'error');
+      },
     });
-    await io.write(REPORT_FILE, { text: reportCsv(rows) });
-    api.cliLog(`Terminé : ${summarizeBatch(rows)}. Rapport : ${REPORT_FILE}`);
+    if (job.territory) {
+      api.cliLog(`Terminé : ${summarizeBatch(rows)}.`);
+    } else {
+      await io.write(REPORT_FILE, { text: reportCsv(rows) });
+      api.cliLog(`Terminé : ${summarizeBatch(rows)}. Rapport : ${REPORT_FILE}`);
+    }
     api.cliDone(rows.some(row => row.status === 'rejected' || row.status === 'error') ? 1 : 0);
   } catch (error) {
     fail(ipcErrorMessage(error));

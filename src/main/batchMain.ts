@@ -12,6 +12,7 @@ import { writeErrorMessage } from './fileErrors';
 import { CLI_USAGE, CliCommand } from './cliArgs';
 import { createOverpassCache, OverpassCache } from './overpassCache';
 import { buildOsmStore, Box, OsmFilter, OsmStore } from './osm/osmExtract';
+import { createHiddenJobs, HiddenJobs } from './hiddenJobs';
 
 /** Last profile of the application, used by the command line without --profile */
 export const lastProfilePath = () => path.join(app.getPath('userData'), 'batch-profile.json');
@@ -102,13 +103,23 @@ export function registerBatchHandlers(getWindow: () => BrowserWindow | null): vo
 
 const print = (line: string, isError = false) => (isError ? process.stderr : process.stdout).write(`${line}\n`);
 
-/**
- * Runs the command of the command line instead of the application. `openWindow` opens the
- * renderer in a hidden window whose page runs the job (mode=batch-cli).
- */
+/** Jobs of hidden windows opened by `openWindow`, whose page runs the job (mode=batch-cli) */
+export function electronHiddenJobs(openWindow: () => BrowserWindow): HiddenJobs {
+  return createHiddenJobs(ipcMain, () => {
+    const window = openWindow();
+    return {
+      id: window.webContents.id,
+      onGone: listener => window.webContents.on('render-process-gone', (_event, details) => listener(details.reason)),
+      onClosed: listener => window.on('closed', listener),
+      close: () => { if (!window.isDestroyed()) window.destroy(); },
+    };
+  });
+}
+
+/** Runs the command of the command line instead of the application, in a hidden window */
 export async function runCliCommand(
   command: Exclude<CliCommand, { mode: 'gui' } | { mode: 'mcp' }>,
-  openWindow: () => BrowserWindow
+  jobs: HiddenJobs
 ): Promise<void> {
   if (command.mode === 'help') {
     print(CLI_USAGE);
@@ -159,20 +170,9 @@ export async function runCliCommand(
   await fs.mkdir(output, { recursive: true });
   const job = { input, output, profileText, formats: command.formats, overwrite: command.overwrite, refresh: command.refresh, osmFile };
 
-  let finished = false;
-  ipcMain.handle('batch-cli-job', () => job);
-  ipcMain.on('batch-cli-log', (_event, line: string, isError?: boolean) => print(line, isError));
-  ipcMain.on('batch-cli-done', (_event, code: number) => {
-    finished = true;
-    app.exit(code);
-  });
-
-  const window = openWindow();
-  window.webContents.on('render-process-gone', (_event, details) => {
-    print(`Erreur : le rendu s'est arrêté (${details.reason}).`, true);
-    app.exit(2);
-  });
-  window.on('closed', () => {
-    if (!finished) app.exit(2);
+  jobs.run(job, {
+    log: print,
+    progress: () => {},
+    done: code => app.exit(code),
   });
 }

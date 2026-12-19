@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     chooseOsmFile: () => ipcRenderer.invoke('batch-choose-osm-file'),
     cliJob: () => ipcRenderer.invoke('batch-cli-job'),
     cliLog: (line: string, isError?: boolean) => ipcRenderer.send('batch-cli-log', line, isError),
+    cliProgress: (progress: unknown) => ipcRenderer.send('batch-cli-progress', progress),
     cliDone: (code: number) => ipcRenderer.send('batch-cli-done', code),
   },
 });

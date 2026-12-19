@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import * as path from 'path';
-import { appLaunchArgs, endpointCandidates } from './stdioRelay';
+import { appLauncher, appLaunchArgs, endpointCandidates } from './stdioRelay';
 
 describe('endpointCandidates', () => {
   it('looks in the user data folder of Electron on each system', () => {
@@ -21,5 +21,19 @@ describe('appLaunchArgs', () => {
   it('gives the app folder in development', () => {
     const repo = path.resolve('/repo');
     expect(appLaunchArgs(path.join(repo, 'dist', 'main', 'mcp'))).toEqual([repo, '--mcp-serve']);
+  });
+});
+
+describe('appLauncher', () => {
+  it('starts the application directly outside Windows', () => {
+    expect(appLauncher('linux', '/opt/Carto/carto', ['--mcp-serve'])).toEqual({ command: '/opt/Carto/carto', args: ['--mcp-serve'] });
+  });
+
+  it('starts it through Start-Process on Windows, quoting paths with spaces and apostrophes', () => {
+    const { command, args } = appLauncher('win32', "C:\\Program Files\\Carto d'Yann\\Carto.exe", ['C:\\Mes projets\\carto', '--mcp-serve']);
+    expect(command).toBe('powershell.exe');
+    expect(args.at(-1)).toBe(
+      "Start-Process -FilePath 'C:\\Program Files\\Carto d''Yann\\Carto.exe' -ArgumentList '\"C:\\Mes projets\\carto\"','--mcp-serve'",
+    );
   });
 });

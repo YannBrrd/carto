@@ -27,16 +27,41 @@ const bbox = z.object({ south: latitude, west: longitude, north: latitude, east:
   .describe('Emprise en degrés WGS 84');
 const point = z.tuple([latitude, longitude]).describe('[latitude, longitude]');
 
-const answer = (value: unknown): CallToolResult => ({
+/** Zones of a tool: polygons, a KML text, a KML file or a bounding box */
+export const zoneSourceSchema = {
+  polygons: z.array(z.array(point).min(3)).min(1).optional()
+    .describe('Contours des zones, chacun en [latitude, longitude], non fermés'),
+  kml: z.string().optional().describe('Texte d\'un document KML'),
+  kmlPath: z.string().optional().describe('Chemin absolu d\'un fichier .kml'),
+  bbox: bbox.optional().describe('Une zone rectangulaire'),
+};
+
+type ZoneSourceArgs = { polygons?: [number, number][][]; kml?: string; kmlPath?: string; bbox?: z.infer<typeof bbox> };
+
+/** The one source of the zones, the KML file read; checked in the window (zoneInput.ts) */
+export async function readZoneSource(args: ZoneSourceArgs, readFile: (file: string) => Promise<string>) {
+  const sources = [args.polygons, args.kml, args.kmlPath, args.bbox].filter(source => source !== undefined);
+  if (sources.length !== 1) throw new Error('Indiquez une seule source : polygons, kml, kmlPath ou bbox.');
+  let kml = args.kml;
+  if (args.kmlPath !== undefined) {
+    if (!path.isAbsolute(args.kmlPath) || !/\.kml$/i.test(args.kmlPath)) {
+      throw new Error('kmlPath doit être le chemin absolu d\'un fichier .kml.');
+    }
+    kml = await readFile(args.kmlPath);
+  }
+  return { polygons: args.polygons, kml, bbox: args.bbox };
+}
+
+export const answer = (value: unknown): CallToolResult => ({
   content: [{ type: 'text', text: value === undefined ? 'OK' : JSON.stringify(value, null, 2) }],
 });
 
-const failure = (error: unknown): CallToolResult => ({
+export const failure = (error: unknown): CallToolResult => ({
   isError: true,
   content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }],
 });
 
-const run = (action: () => Promise<unknown>) => async (): Promise<CallToolResult> => {
+export const run = (action: () => Promise<unknown>) => async (): Promise<CallToolResult> => {
   try {
     return answer(await action());
   } catch (error) {
@@ -84,28 +109,13 @@ export function registerCartoTools(server: McpServer, deps: ToolDeps): void {
     title: 'Définir les zones',
     description: 'Remplace les zones (mode replace, par défaut) ou en ajoute (append). Sources : polygones [latitude, longitude], texte KML, fichier KML (chemin absolu) ou emprise. 5 zones au plus, sans trous. Remplacer des zones existantes demande une confirmation dans Carto.',
     inputSchema: {
-      polygons: z.array(z.array(point).min(3)).min(1).optional()
-        .describe('Contours des zones, chacun en [latitude, longitude], non fermés'),
-      kml: z.string().optional().describe('Texte d\'un document KML'),
-      kmlPath: z.string().optional().describe('Chemin absolu d\'un fichier .kml'),
-      bbox: bbox.optional().describe('Une zone rectangulaire'),
+      ...zoneSourceSchema,
       mode: z.enum(['replace', 'append']).optional(),
     },
     annotations: { destructiveHint: true },
-  }, args => run(async () => {
-    const sources = [args.polygons, args.kml, args.kmlPath, args.bbox].filter(source => source !== undefined);
-    if (sources.length !== 1) throw new Error('Indiquez une seule source : polygons, kml, kmlPath ou bbox.');
-    let kml = args.kml;
-    if (args.kmlPath !== undefined) {
-      if (!path.isAbsolute(args.kmlPath) || !/\.kml$/i.test(args.kmlPath)) {
-        throw new Error('kmlPath doit être le chemin absolu d\'un fichier .kml.');
-      }
-      kml = await readFile(args.kmlPath);
-    }
-    return deps.invoke('set-zones', {
-      polygons: args.polygons, kml, bbox: args.bbox, mode: args.mode ?? 'replace',
-    }, CONFIRM_TIMEOUT_MS);
-  })());
+  }, args => run(async () => deps.invoke('set-zones', {
+    ...await readZoneSource(args, readFile), mode: args.mode ?? 'replace',
+  }, CONFIRM_TIMEOUT_MS))());
 
   server.registerTool('carto_clear_zones', {
     title: 'Effacer les zones',

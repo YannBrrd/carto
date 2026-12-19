@@ -182,6 +182,8 @@
         <li>Pour un client qui se connecte par une adresse HTTP, cochez <span class="menu">Fichier › Pilotage par IA (MCP)</span> : Carto écoute alors sur <code>http://127.0.0.1:47821/mcp</code>, et le client donne le jeton copié avec la configuration.</li>
       </ol>
       <p>Les exports de l’assistant sont écrits sans boîte de dialogue dans le dossier <code>Documents/Carto MCP</code>, jamais ailleurs. Un fichier existant n’est remplacé que si l’assistant le demande.</p>
+      <h3>Exports sans la fenêtre</h3>
+      <p>L’assistant peut aussi exporter sans toucher à votre carte, comme l’<a href="#lot">export par lot</a> : un territoire donné par ses contours, ou tout un dossier de KML avec son rapport <code>rapport.csv</code>. Chaque territoire tient sur une page A4 ou A3, avec le style, les formats et les réglages du dernier profil de <span class="menu">Fichier › Export par lot…</span>. L’assistant suit la progression d’un lot et peut l’annuler ; relancé, le lot reprend où il s’était arrêté.</p>
       <h3>Sécurité</h3>
       <ul>
         <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
@@ -267,6 +269,7 @@
       <h3>Version 2.4</h3>
       <ul>
         <li><strong>Pilotage par IA (MCP)</strong> : Claude, Gemini CLI, Cursor ou un autre assistant compatible MCP peut chercher un lieu, définir les zones, choisir le style et exporter la carte, sous vos yeux (<a href="#ia">détails</a>).</li>
+        <li>L’assistant peut aussi exporter un territoire ou un dossier de KML sans toucher à votre carte, avec le profil de l’export par lot.</li>
       </ul>
 
       <h3>Version 2.3.1</h3>
