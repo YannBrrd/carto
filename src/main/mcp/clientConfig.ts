@@ -13,7 +13,13 @@ export interface ClientConfigInput {
   tunnel?: boolean;
 }
 
-const quote = (value: string) => (/[\s"]/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value);
+/**
+ * One argument of a Windows command line (CommandLineToArgvW): quoted when it has spaces or
+ * quotes; the backslashes before a quote, and before the closing one, are doubled
+ */
+export const quoteArg = (value: string) => (
+  /[\s"]/.test(value) ? `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/\\+$/, '$&$&')}"` : value
+);
 
 export function mcpClientConfig({ command, args, port, token, tunnel }: ClientConfigInput): string {
   const stdioArgs = [...args, '--mcp'];
@@ -26,7 +32,7 @@ export function mcpClientConfig({ command, args, port, token, tunnel }: ClientCo
     stdio,
     '',
     'Claude Code :',
-    `claude mcp add carto -- ${[command, ...stdioArgs].map(quote).join(' ')}`,
+    `claude mcp add carto -- ${[command, ...stdioArgs].map(quoteArg).join(' ')}`,
     '',
     'Clients HTTP (Streamable HTTP), Carto ouvert avec le pilotage par IA activé :',
     `URL : ${url}`,

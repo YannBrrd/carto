@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { mcpClientConfig } from './clientConfig';
+import { mcpClientConfig, quoteArg } from './clientConfig';
 
 describe('mcpClientConfig', () => {
   const text = mcpClientConfig({
@@ -34,5 +34,15 @@ describe('mcpClientConfig', () => {
   it('keeps the arguments of development before --mcp', () => {
     const dev = mcpClientConfig({ command: 'electron', args: ['/repo'], port: 1, token: 't' });
     expect(dev).toContain('"args": [\n        "/repo",\n        "--mcp"\n      ]');
+  });
+});
+
+describe('quoteArg', () => {
+  it('doubles the backslashes that would escape a quote', () => {
+    expect(quoteArg('--mcp')).toBe('--mcp');
+    expect(quoteArg('C:\\Mes projets\\carto')).toBe('"C:\\Mes projets\\carto"');
+    expect(quoteArg('C:\\Mes projets\\')).toBe('"C:\\Mes projets\\\\"');
+    expect(quoteArg('a "b"')).toBe('"a \\"b\\""');
+    expect(quoteArg('a\\"b c')).toBe('"a\\\\\\"b c"');
   });
 });
