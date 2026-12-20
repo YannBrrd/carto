@@ -8,15 +8,14 @@ import { RuleEditor } from './components/RuleEditor';
 import { RenderStyle, StylePreset, ColorOverridesState, ColorEditMode, ElementCategory, UpdateInfo, MultiZoneState, Zone } from './types';
 import { calculateContextBounds, MAX_ZONES, generateZoneId, importedZoneState } from './utils/zoneUtils';
 import { DEFAULT_PRESETS, MAPS_STYLE } from './presets/defaultPresets';
-import { migrateStyle } from './presets/migrateStyle';
+import { applyStylePatch } from './mcp/stylePatch';
+import { applyFontSettings, loadCustomPresets, loadFontSettings, saveCustomPresets, saveFontSettings } from './presets/presetStore';
 import { Ruleset, getDefaultRuleset, rulesetToStyleWithFonts } from './rules';
 import { objectFingerprint } from './utils/geometry';
 import { useOfflineFile } from './hooks/useOfflineFile';
 import { useMenuActions, useMenuState } from './hooks/useAppMenu';
+import { useMcpCommands } from './hooks/useMcpCommands';
 import { DEFAULT_FONT_FAMILY } from './constants/fonts';
-
-const STORAGE_KEY = 'carto-custom-styles';
-const FONT_SETTINGS_KEY = 'carto-font-settings';
 
 // Preference key for active preset (stored via Electron IPC)
 const PREF_ACTIVE_PRESET = 'activePresetId';
@@ -26,83 +25,11 @@ function cloneStyle(style: RenderStyle): RenderStyle {
   return structuredClone(style);
 }
 
-// Load custom presets from localStorage
-function loadCustomPresets(): StylePreset[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const presets: StylePreset[] = JSON.parse(stored);
-      // Migrate each preset's style to ensure new properties exist
-      return presets.map(preset => ({
-        ...preset,
-        style: migrateStyle(preset.style)
-      }));
-    }
-  } catch (error) {
-    console.error('Error loading custom presets:', error);
-  }
-  return [];
-}
-
-// Save custom presets to localStorage
-function saveCustomPresets(presets: StylePreset[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
-  } catch (error) {
-    console.error('Error saving custom presets:', error);
-  }
-}
-
-// Font settings type
-interface FontSettings {
-  fontFamily: string;
-  fontBold: boolean;
-  roads: number;
-  areas: number;
-}
-
-// Load font settings from localStorage
-function loadFontSettings(): FontSettings | null {
-  try {
-    const stored = localStorage.getItem(FONT_SETTINGS_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch (error) {
-    console.error('Error loading font settings:', error);
-  }
-  return null;
-}
-
-// Save font settings to localStorage
-function saveFontSettings(settings: FontSettings) {
-  try {
-    localStorage.setItem(FONT_SETTINGS_KEY, JSON.stringify(settings));
-  } catch (error) {
-    console.error('Error saving font settings:', error);
-  }
-}
-
 // Save active preset ID via Electron IPC
 async function saveActivePresetId(presetId: string) {
   if (window.electronAPI?.setPreference) {
     await window.electronAPI.setPreference(PREF_ACTIVE_PRESET, presetId);
   }
-}
-
-// Apply saved font settings to a style
-function applyFontSettings(style: RenderStyle, settings: FontSettings | null): RenderStyle {
-  if (!settings) return style;
-  return {
-    ...style,
-    fontSize: {
-      ...style.fontSize,
-      fontFamily: settings.fontFamily,
-      fontBold: settings.fontBold,
-      roads: settings.roads,
-      areas: settings.areas,
-    }
-  };
 }
 
 const App: React.FC = () => {
@@ -447,6 +374,65 @@ const App: React.FC = () => {
     offlineMode: offlineMode.enabled,
   });
 
+  // Commands of AI clients (MCP) on the styles and the offline mode
+  useMcpCommands({
+    'get-app-state': () => ({
+      styles: presets.map(preset => ({ id: preset.id, name: preset.name, builtIn: preset.isBuiltIn })),
+      activeStyleId: activePresetId,
+      unsavedStyleChanges: hasUnsavedChanges,
+      offline: { enabled: offlineMode.enabled, fileName: offlineMode.fileName },
+      colorOverrides: Object.keys(colorOverrides.overrides).length,
+    }),
+    'reset-colors': ({ ids }: { ids?: number[] }) => {
+      if (!ids) {
+        const removed = Object.keys(colorOverrides.overrides).length;
+        handleResetColorOverrides();
+        return { removed };
+      }
+      const removed = ids.filter(id => id in colorOverrides.overrides);
+      setColorOverrides(prev => {
+        const overrides = { ...prev.overrides };
+        for (const id of ids) delete overrides[id];
+        return { overrides };
+      });
+      return { removed: removed.length };
+    },
+    'get-style': () => ({ activeStyleId: activePresetId, unsavedStyleChanges: hasUnsavedChanges, style: workingStyle }),
+    'set-style': ({ patch }: { patch: unknown }) => {
+      if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
+      const result = applyStylePatch(workingStyle, patch);
+      if (!result.ok) throw new Error(result.message);
+      setWorkingStyle(result.style);
+      setHasUnsavedChanges(true);
+      return { changed: result.changed, unsavedStyleChanges: true };
+    },
+    'save-style': ({ name }: { name?: string }) => {
+      if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
+      if (name !== undefined) return { styleId: handleSaveAs(name), name };
+      if (!activePreset || activePreset.isBuiltIn) {
+        throw new Error('Le style actif est un style intégré : enregistrez-le sous un nom (name).');
+      }
+      handleSave();
+      return { styleId: activePresetId };
+    },
+    'select-style': ({ styleId }: { styleId: string }) => {
+      if (isStyleModalOpen) throw new Error('L\'éditeur de style est ouvert dans Carto : fermez-le d\'abord.');
+      if (!presets.some(preset => preset.id === styleId)) {
+        throw new Error(`Style inconnu : ${styleId}. Styles : ${presets.map(preset => preset.id).join(', ')}.`);
+      }
+      handleSelectPreset(styleId);
+      return { activeStyleId: styleId };
+    },
+    'set-offline': ({ value }: { value: boolean }) => {
+      if (isLoadingOfflineFile) throw new Error('Le fichier OSM est en cours de chargement. Réessayez ensuite.');
+      if (value && !offlineMode.fileName) {
+        throw new Error('Aucun fichier OSM chargé : l\'utilisateur doit en ouvrir un dans Carto (Fichier › Ouvrir un fichier OSM…).');
+      }
+      handleToggleOfflineMode(value);
+      return { offline: value };
+    },
+  });
+
   // Cancel style editing
   const handleCancelStyle = () => {
     setPendingStyle(cloneStyle(workingStyle));
@@ -496,7 +482,7 @@ const App: React.FC = () => {
   };
 
   // Save as new custom preset
-  const handleSaveAs = (name: string) => {
+  const handleSaveAs = (name: string): string => {
     const newPreset: StylePreset = {
       id: `custom-${Date.now()}`,
       name,
@@ -512,6 +498,7 @@ const App: React.FC = () => {
     // Save custom presets to localStorage
     const customPresets = updatedPresets.filter(p => !p.isBuiltIn);
     saveCustomPresets(customPresets);
+    return newPreset.id;
   };
 
   // Delete a custom preset

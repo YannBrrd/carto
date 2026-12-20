@@ -99,6 +99,68 @@ describe('runCliBatch', () => {
   });
 });
 
+describe('runCliBatch of one territory (AI clients)', () => {
+  const territory = (zones: object) => ({ territory: { file: 'lyon/centre.kml', zones } });
+
+  it('exports the zones of the job instead of the input folder, without a report', async () => {
+    const { api, written, done } = fakeApi(territory({ bbox: { south: 48.855, west: 2.35, north: 48.858, east: 2.356 } }));
+    api.listKml = vi.fn(async () => ['a.kml']);
+    await run(api);
+    expect(api.listKml).not.toHaveBeenCalled();
+    expect([...written.keys()]).toEqual(['lyon/centre.pdf']);
+    expect(done).toHaveBeenCalledWith(0);
+  });
+
+  it('reads polygons and KML text', async () => {
+    const polygons = fakeApi(territory({ polygons: [[[48.855, 2.35], [48.855, 2.356], [48.858, 2.356]]] }));
+    await run(polygons.api);
+    expect(polygons.written.has('lyon/centre.pdf')).toBe(true);
+
+    const kml = fakeApi(territory({ kml: KML }));
+    await run(kml.api);
+    expect(kml.written.has('lyon/centre.pdf')).toBe(true);
+  });
+
+  it('stops with code 2 on zones it refuses', async () => {
+    const { api, written, logs, done } = fakeApi(territory({ bbox: { south: 48.9, west: 2.35, north: 48.8, east: 2.36 } }));
+    await run(api);
+    expect(written.size).toBe(0);
+    expect(logs.join('\n')).toContain('Emprise invalide');
+    expect(done).toHaveBeenCalledWith(2);
+  });
+});
+
+describe('runCliBatch style', () => {
+  it('draws with the preset the job names, and refuses an unknown one', async () => {
+    const svg = fakeApi({ formats: ['svg'], styleId: 'osm-carto' }, { 'a.kml': KML });
+    const seen: unknown[] = [];
+    await runCliBatch(svg.api, { renderer: { ...renderer, render: async (_format, _svg, _plan, profile) => { seen.push(profile.style); return { data: { text: 'x' }, sizeKB: 1, overLimit: false }; } }, sleep: async () => {} });
+    const { DEFAULT_PRESETS } = await import('../presets/defaultPresets');
+    const osm = DEFAULT_PRESETS.find(preset => preset.id === 'osm-carto')!;
+    expect(seen[0]).toEqual(osm.style);
+
+    const unknown = fakeApi({ styleId: 'nope' });
+    await run(unknown.api);
+    expect(unknown.done).toHaveBeenCalledWith(2);
+    expect(unknown.logs.join('\n')).toContain('Style inconnu');
+  });
+});
+
+describe('runCliBatch progress', () => {
+  it('gives the progress of each territory, then its row', async () => {
+    const { api } = fakeApi();
+    const progress: unknown[] = [];
+    api.cliProgress = value => { progress.push(value); };
+    await run(api);
+    expect(progress).toEqual([
+      { index: 0, total: 2, file: 'a.kml' },
+      expect.objectContaining({ index: 1, total: 2, file: 'a.kml', row: expect.objectContaining({ status: 'ok', outputs: ['a.pdf'] }) }),
+      { index: 1, total: 2, file: 'b.kml' },
+      expect.objectContaining({ index: 2, total: 2, row: expect.objectContaining({ status: 'rejected' }) }),
+    ]);
+  });
+});
+
 describe('ipcBatchIO', () => {
   it('reads from the input folder and writes into the output folder', async () => {
     const calls: unknown[][] = [];

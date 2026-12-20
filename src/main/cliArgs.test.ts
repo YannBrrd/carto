@@ -12,6 +12,20 @@ describe('parseCliArgs', () => {
     expect(packaged('--no-sandbox', 'carte.osm')).toEqual({ mode: 'gui' });
   });
 
+  it('relays MCP over stdio with --mcp, before anything else', () => {
+    expect(packaged('--mcp')).toEqual({ mode: 'mcp' });
+    expect(parseCliArgs(['electron', '.', '--mcp'])).toEqual({ mode: 'mcp' });
+    expect(packaged('--mcp', '--batch', '--input', 'kml')).toEqual({ mode: 'mcp' });
+  });
+
+  it('starts the application with its MCP server on with --mcp-serve', () => {
+    expect(packaged('--mcp-serve')).toEqual({ mode: 'gui', mcpServe: true });
+  });
+
+  it('documents --mcp', () => {
+    expect(CLI_USAGE).toContain('carto --mcp');
+  });
+
   it('reads a batch: input and output folders, optional profile, formats and overwrite', () => {
     expect(packaged('--batch', '--input', 'kml', '--output', 'out')).toEqual({
       mode: 'batch', input: 'kml', output: 'out', overwrite: false, refresh: false,

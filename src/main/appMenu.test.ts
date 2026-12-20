@@ -4,7 +4,8 @@ import { buildMenuTemplate, MenuDeps } from './appMenu';
 import { INITIAL_MENU_STATE, MENU_ACTIONS, MenuState, parseMenuState } from './menuActions';
 
 const deps = (overrides: Partial<MenuDeps> = {}): MenuDeps => ({
-  isPackaged: true, platform: 'linux', send: vi.fn(), openHelp: vi.fn(), checkForUpdates: vi.fn(), showAbout: vi.fn(), ...overrides,
+  isPackaged: true, platform: 'linux', send: vi.fn(), openHelp: vi.fn(), checkForUpdates: vi.fn(), showAbout: vi.fn(),
+  mcp: { enabled: false, toggle: vi.fn(), tunnel: false, toggleTunnel: vi.fn(), copyConfig: vi.fn(), regenerateToken: vi.fn(), chooseOutputDir: vi.fn() }, ...overrides,
 });
 
 const items = (template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] =>
@@ -178,5 +179,27 @@ describe('buildMenuTemplate on macOS', () => {
     const template = buildMenuTemplate(state(), deps({ platform: 'win32' }));
     expect(template.map(menu => menu.label)).toEqual(['Fichier', 'Édition', 'Zones', 'Style', 'Affichage', 'Aide']);
     expect(find(template, 'Aide de Carto').accelerator).toBe('F1');
+  });
+
+  it('turns the AI control (MCP) on and off, copies its configuration and renews its token', () => {
+    const mcp = { enabled: true, toggle: vi.fn(), tunnel: true, toggleTunnel: vi.fn(), copyConfig: vi.fn(), regenerateToken: vi.fn(), chooseOutputDir: vi.fn() };
+    const template = buildMenuTemplate(state(), deps({ mcp }));
+    const toggle = find(template, 'Pilotage par IA (MCP)');
+    expect(toggle).toMatchObject({ type: 'checkbox', checked: true });
+    click(toggle);
+    click(find(template, 'Copier la configuration MCP'));
+    click(find(template, 'Régénérer le jeton MCP…'));
+    click(find(template, 'Dossier des exports IA…'));
+    expect(mcp.chooseOutputDir).toHaveBeenCalledOnce();
+    const tunnel = find(template, 'Accès par tunnel (ChatGPT web)…');
+    expect(tunnel).toMatchObject({ type: 'checkbox', checked: true, enabled: true });
+    click(tunnel);
+    expect(mcp.toggleTunnel).toHaveBeenCalledOnce();
+    // Only with the HTTP server on
+    expect(find(buildMenuTemplate(state(), deps()), 'Accès par tunnel (ChatGPT web)…').enabled).toBe(false);
+    expect(mcp.toggle).toHaveBeenCalledOnce();
+    expect(mcp.copyConfig).toHaveBeenCalledOnce();
+    expect(mcp.regenerateToken).toHaveBeenCalledOnce();
+    expect(find(buildMenuTemplate(state(), deps()), 'Pilotage par IA (MCP)').checked).toBe(false);
   });
 });

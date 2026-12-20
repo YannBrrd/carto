@@ -71,6 +71,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('set-preference', key, value),
   getAllPreferences: () =>
     ipcRenderer.invoke('get-all-preferences'),
+  // Control by AI clients (MCP): commands of the main process, their results, export writes
+  mcp: {
+    onCommand: (callback: (message: unknown) => void) => {
+      const handler = (_event: unknown, message: unknown) => callback(message);
+      ipcRenderer.on('mcp-command', handler);
+      return () => ipcRenderer.removeListener('mcp-command', handler);
+    },
+    reply: (result: unknown) => ipcRenderer.send('mcp-result', result),
+    ready: () => ipcRenderer.send('mcp-ready'),
+    saveOutput: (requested: string, format: string, data: unknown, overwrite: boolean) =>
+      ipcRenderer.invoke('mcp-save-output', requested, format, data, overwrite),
+  },
   // Batch export (application and command line)
   batch: {
     listKml: (root: string) => ipcRenderer.invoke('batch-list-kml', root),
@@ -96,6 +108,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     chooseOsmFile: () => ipcRenderer.invoke('batch-choose-osm-file'),
     cliJob: () => ipcRenderer.invoke('batch-cli-job'),
     cliLog: (line: string, isError?: boolean) => ipcRenderer.send('batch-cli-log', line, isError),
+    cliProgress: (progress: unknown) => ipcRenderer.send('batch-cli-progress', progress),
     cliDone: (code: number) => ipcRenderer.send('batch-cli-done', code),
   },
 });

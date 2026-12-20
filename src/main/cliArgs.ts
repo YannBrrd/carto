@@ -7,7 +7,10 @@ export const CLI_FORMATS = ['pdf', 'png', 'jpeg', 'svg'] as const;
 export type CliFormat = typeof CLI_FORMATS[number];
 
 export type CliCommand =
-  | { mode: 'gui' }
+  /** mcpServe: the MCP server is on for this session (started by `carto --mcp`) */
+  | { mode: 'gui'; mcpServe?: boolean }
+  /** Relays MCP between stdio and the server of the application */
+  | { mode: 'mcp' }
   | { mode: 'help' }
   | { mode: 'error'; message: string }
   | {
@@ -27,6 +30,8 @@ export const CLI_USAGE = `Carto - export par lot de territoires KML
 
 Usage :
   carto --batch --input <dossier> --output <dossier> [options]
+  carto --mcp      serveur MCP (stdio) pour piloter Carto depuis un client IA
+                   (Claude, Gemini CLI, Cursor...) ; démarre l'application au besoin
 
   -i, --input <dossier>    dossier des fichiers KML (sous-dossiers compris)
   -o, --output <dossier>   dossier de sortie (même arborescence)
@@ -59,7 +64,8 @@ const VALUE_OPTIONS: Record<string, ValueOption> = {
 export function parseCliArgs(argv: readonly string[]): CliCommand {
   const args = argv.slice(1);
   if (args.includes('--help') || args.includes('-h')) return { mode: 'help' };
-  if (!args.includes('--batch')) return { mode: 'gui' };
+  if (args.includes('--mcp')) return { mode: 'mcp' };
+  if (!args.includes('--batch')) return args.includes('--mcp-serve') ? { mode: 'gui', mcpServe: true } : { mode: 'gui' };
 
   const values: Partial<Record<ValueOption, string>> = {};
   let overwrite = false;

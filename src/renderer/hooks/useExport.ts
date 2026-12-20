@@ -29,6 +29,47 @@ export interface ExportOptions {
   kmlAlongside: boolean; // Also write the zones as KML beside the exported map
 }
 
+/** Where an AI client asks to write the export: inside the MCP output folder, without a dialog */
+export interface ExportTarget {
+  path: string;
+  overwrite: boolean;
+  /** Overrides the kmlAlongside option */
+  kmlAlongside?: boolean;
+}
+
+export interface ExportResult {
+  success: boolean;
+  path?: string;
+  sizeKB?: number;
+  /** Even the lowest setting is over the size limit */
+  overLimit?: boolean;
+  kmlPath?: string;
+  error?: string;
+}
+
+type SaveData = { text: string } | { dataUrl: string } | { bytes: ArrayBuffer };
+type SaveResult = { success: boolean; path?: string; error?: string };
+
+const noElectron = () => new Error('API Electron non disponible. Veuillez redémarrer l\'application.');
+
+// Through the save dialog, or into the MCP output folder when an AI client gives the path
+function saveExport(format: ExportFormat, data: SaveData, filename: string, target?: ExportTarget): Promise<SaveResult> {
+  const api = window.electronAPI;
+  if (!api) throw noElectron();
+  if (target) return api.mcp.saveOutput(target.path, format, data, target.overwrite);
+  switch (format) {
+    case 'svg': return api.saveSvg((data as { text: string }).text, filename);
+    case 'kml': return api.saveKml((data as { text: string }).text, filename);
+    case 'png': return api.savePng((data as { dataUrl: string }).dataUrl, filename);
+    case 'jpeg': return api.saveJpeg((data as { dataUrl: string }).dataUrl, filename);
+    case 'pdf': return api.savePdfBuffer((data as { bytes: ArrayBuffer }).bytes, filename);
+  }
+}
+
+const failed = (error: unknown): ExportResult => ({
+  success: false, error: error instanceof Error ? error.message : 'Export failed',
+});
+
 export interface ExportState {
   isExporting: boolean;
   exportFormat: ExportFormat;
@@ -43,8 +84,8 @@ export interface UseExportReturn {
   // Setters
   setExportFormat: (format: ExportFormat) => void;
   // Actions
-  // Exports in the given format, by default the selected one
-  handleExport: (format?: ExportFormat) => Promise<void>;
+  // Exports in the given format, by default the selected one; to a path for AI clients
+  handleExport: (format?: ExportFormat, target?: ExportTarget) => Promise<ExportResult>;
 }
 
 export function useExport(
@@ -66,29 +107,37 @@ export function useExport(
   // The map export is done whatever happens to the KML: its outcome only completes the message
   const finishMapExport = useCallback(async (
     label: string,
-    result: { success: boolean; path?: string; error?: string },
-    sizeKB?: number
-  ) => {
+    result: SaveResult,
+    sizeKB?: number,
+    target?: ExportTarget,
+    overLimit?: boolean,
+  ): Promise<ExportResult> => {
     if (!result.success || !result.path) {
       setStatusMessage(result.error ? `Erreur: ${result.error}` : 'Export annulé.');
-      return;
+      return { success: false, error: result.error };
     }
+    const outcome: ExportResult = { success: true, path: result.path, sizeKB, overLimit };
     const fileName = result.path.split(/[/\\]/).pop() || result.path;
     setLastExportedFile({ path: result.path, name: fileName });
     let message = `${label} exporté: ${result.path}`;
     if (sizeKB !== undefined) message += ` (${sizeKB.toFixed(0)} Ko)`;
-    if (options.kmlAlongside) {
+    if (target?.kmlAlongside ?? options.kmlAlongside) {
       const kml = zonesToKml(multiZoneState.zones, { borderColor: options.borderColor });
-      const kmlResult = await window.electronAPI.saveKmlBeside(kml, result.path);
+      const kmlResult: SaveResult & { cancelled?: boolean } = target
+        ? await saveExport('kml', { text: kml }, '', target)
+        : await window.electronAPI.saveKmlBeside(kml, result.path);
       if (kmlResult.success && kmlResult.path) {
         message += `, KML: ${kmlResult.path}`;
+        outcome.kmlPath = kmlResult.path;
       } else if (kmlResult.cancelled) {
         message += `, KML existant conservé: ${kmlResult.path}`;
       } else {
         message += `. Erreur KML: ${kmlResult.error ?? 'écriture impossible'}`;
+        outcome.error = `KML : ${kmlResult.error ?? 'écriture impossible'}`;
       }
     }
     setStatusMessage(message);
+    return outcome;
   }, [options.kmlAlongside, options.borderColor, multiZoneState.zones, setStatusMessage]);
 
   // Prepare export data (common logic for the map formats): the SVG and its frame
@@ -126,27 +175,20 @@ export function useExport(
     return (await prepareExport())?.svg ?? null;
   }, [prepareExport]);
 
-  const exportSVG = useCallback(async () => {
+  const exportSVG = useCallback(async (target?: ExportTarget): Promise<ExportResult> => {
     setIsExporting(true);
     setStatusMessage('Génération du SVG...');
 
     try {
       const svgContent = await prepareExportData();
-      if (!svgContent) {
-        setIsExporting(false);
-        return;
-      }
-
-      // Save using Electron API
-      if (window.electronAPI) {
-        const result = await window.electronAPI.saveSvg(svgContent, 'carte.svg');
-        await finishMapExport('SVG', result);
-      } else {
-        throw new Error('API Electron non disponible. Veuillez redémarrer l\'application.');
-      }
+      if (!svgContent) return { success: false, error: 'Aucune zone à exporter.' };
+      const result = await saveExport('svg', { text: svgContent }, 'carte.svg', target);
+      const outcome = await finishMapExport('SVG', result, undefined, target);
+      return outcome.success ? { ...outcome, sizeKB: new Blob([svgContent]).size / 1024 } : outcome;
     } catch (error) {
       console.error('Error exporting SVG:', error);
       setStatusMessage(`Erreur: ${error instanceof Error ? error.message : 'Export failed'}`);
+      return failed(error);
     } finally {
       setIsExporting(false);
     }
@@ -158,20 +200,22 @@ export function useExport(
   }, [setStatusMessage]);
 
   // Warns when even the lowest setting is over the size limit
-  const warnOverLimit = useCallback((encoded: Encoded<unknown>) => {
+  const warnOverLimit = useCallback((encoded: Encoded<unknown>): boolean => {
     if (encoded.overLimit) {
       setStatusMessage(`Attention: taille minimale (${encoded.sizeKB.toFixed(0)} Ko) dépasse la limite`);
     }
+    return encoded.overLimit;
   }, [setStatusMessage]);
 
   const minQuality = (options.minQualityPercent || 25) / 100;
 
-  const exportPNG = useCallback(async () => {
+  const exportPNG = useCallback(async (target?: ExportTarget): Promise<ExportResult> => {
     setIsExporting(true);
     setStatusMessage('Génération du PNG...');
     try {
       const prepared = await prepareExport();
-      if (!prepared) return;
+      if (!prepared) return { success: false, error: 'Aucune zone à exporter.' };
+      let overLimit = false;
       const { svg, frame } = prepared;
       const dimensions = { width: frame.width, height: frame.height };
 
@@ -181,7 +225,7 @@ export function useExport(
         const encoded = await encodePngUnderLimit(svg, dimensions, {
           minScale: minQuality, maxScale: 3, maxKB: options.maxExportSizeKB,
         }, optimizationStep);
-        warnOverLimit(encoded);
+        overLimit = warnOverLimit(encoded);
         pngDataUrl = encoded.data;
       } else {
         const canvas = await svgToCanvas(svg, 2, dimensions);
@@ -192,24 +236,25 @@ export function useExport(
         }
       }
 
-      if (!window.electronAPI) throw new Error('API Electron non disponible. Veuillez redémarrer l\'application.');
-      const result = await window.electronAPI.savePng(pngDataUrl, 'carte.png');
-      await finishMapExport('PNG', result, dataUrlSizeKB(pngDataUrl));
+      const result = await saveExport('png', { dataUrl: pngDataUrl }, 'carte.png', target);
+      return await finishMapExport('PNG', result, dataUrlSizeKB(pngDataUrl), target, overLimit);
     } catch (error) {
       console.error('Error exporting PNG:', error);
       setStatusMessage(`Erreur: ${error instanceof Error ? error.message : 'Export failed'}`);
+      return failed(error);
     } finally {
       setIsExporting(false);
     }
   }, [prepareExport, finishMapExport, options.maxExportSizeEnabled, options.maxExportSizeKB, minQuality, optimizationStep, warnOverLimit, setStatusMessage]);
 
-  const exportJPEG = useCallback(async () => {
+  const exportJPEG = useCallback(async (target?: ExportTarget): Promise<ExportResult> => {
     setIsExporting(true);
     setStatusMessage('Génération du JPEG...');
     let canvas: HTMLCanvasElement | null = null;
     try {
       const prepared = await prepareExport();
-      if (!prepared) return;
+      if (!prepared) return { success: false, error: 'Aucune zone à exporter.' };
+      let overLimit = false;
       const { svg, frame } = prepared;
       canvas = await svgToCanvas(svg, 2, { width: frame.width, height: frame.height });
 
@@ -217,31 +262,32 @@ export function useExport(
       if (options.maxExportSizeEnabled) {
         setStatusMessage('Estimation de la taille...');
         const encoded = await encodeJpegUnderLimit(canvas, { minQuality, maxKB: options.maxExportSizeKB }, optimizationStep);
-        warnOverLimit(encoded);
+        overLimit = warnOverLimit(encoded);
         jpegDataUrl = encoded.data;
       } else {
         jpegDataUrl = encodeCanvas(canvas, 'jpeg', 0.92);
       }
 
-      if (!window.electronAPI) throw new Error('API Electron non disponible. Veuillez redémarrer l\'application.');
-      const result = await window.electronAPI.saveJpeg(jpegDataUrl, 'carte.jpg');
-      await finishMapExport('JPEG', result, dataUrlSizeKB(jpegDataUrl));
+      const result = await saveExport('jpeg', { dataUrl: jpegDataUrl }, 'carte.jpg', target);
+      return await finishMapExport('JPEG', result, dataUrlSizeKB(jpegDataUrl), target, overLimit);
     } catch (error) {
       console.error('Error exporting JPEG:', error);
       setStatusMessage(`Erreur: ${error instanceof Error ? error.message : 'Export failed'}`);
+      return failed(error);
     } finally {
       if (canvas) releaseCanvas(canvas);
       setIsExporting(false);
     }
   }, [prepareExport, finishMapExport, options.maxExportSizeEnabled, options.maxExportSizeKB, minQuality, optimizationStep, warnOverLimit, setStatusMessage]);
 
-  const exportPDF = useCallback(async () => {
+  const exportPDF = useCallback(async (target?: ExportTarget): Promise<ExportResult> => {
     setIsExporting(true);
     setStatusMessage('Génération du PDF...');
     let canvas: HTMLCanvasElement | null = null;
     try {
       const prepared = await prepareExport();
-      if (!prepared) return;
+      if (!prepared) return { success: false, error: 'Aucune zone à exporter.' };
+      let overLimit = false;
       const { svg, frame } = prepared;
       // 1.5x is enough for a page: its quality comes mostly from the JPEG quality
       canvas = await svgToCanvas(svg, 1.5, { width: frame.width, height: frame.height });
@@ -253,18 +299,18 @@ export function useExport(
       if (options.maxExportSizeEnabled) {
         setStatusMessage('Estimation de la taille...');
         const encoded = await bestUnderLimit(pdfOf, sizeKB, minQuality, 0.95, options.maxExportSizeKB, optimizationStep);
-        warnOverLimit(encoded);
+        overLimit = warnOverLimit(encoded);
         pdfBuffer = encoded.data;
       } else {
         pdfBuffer = pdfOf(0.92);
       }
 
-      if (!window.electronAPI) throw new Error('API Electron non disponible. Veuillez redémarrer l\'application.');
-      const result = await window.electronAPI.savePdfBuffer(pdfBuffer, 'carte.pdf');
-      await finishMapExport('PDF', result, sizeKB(pdfBuffer));
+      const result = await saveExport('pdf', { bytes: pdfBuffer }, 'carte.pdf', target);
+      return await finishMapExport('PDF', result, sizeKB(pdfBuffer), target, overLimit);
     } catch (error) {
       console.error('Error exporting PDF:', error);
       setStatusMessage(`Erreur: ${error instanceof Error ? error.message : 'Export failed'}`);
+      return failed(error);
     } finally {
       if (canvas) releaseCanvas(canvas);
       setIsExporting(false);
@@ -272,52 +318,39 @@ export function useExport(
   }, [prepareExport, finishMapExport, options.maxExportSizeEnabled, options.maxExportSizeKB, minQuality, optimizationStep, warnOverLimit, setStatusMessage]);
 
   // The zones as drawn, without map data
-  const exportKML = useCallback(async () => {
+  const exportKML = useCallback(async (target?: ExportTarget): Promise<ExportResult> => {
     if (multiZoneState.zones.length === 0) {
       setStatusMessage('Veuillez d\'abord dessiner au moins une zone.');
-      return;
+      return { success: false, error: 'Aucune zone à exporter.' };
     }
     setIsExporting(true);
     try {
-      if (!window.electronAPI) {
-        throw new Error('API Electron non disponible. Veuillez redémarrer l\'application.');
-      }
       const kml = zonesToKml(multiZoneState.zones, { borderColor: options.borderColor });
-      const result = await window.electronAPI.saveKml(kml, 'zones.kml');
+      const result = await saveExport('kml', { text: kml }, 'zones.kml', target);
       if (result.success && result.path) {
         const fileName = result.path.split(/[/\\]/).pop() || 'zones.kml';
         setLastExportedFile({ path: result.path, name: fileName });
         setStatusMessage(`KML exporté: ${result.path}`);
-      } else if (result.error) {
-        setStatusMessage(`Erreur: ${result.error}`);
-      } else {
-        setStatusMessage('Export annulé.');
+        return { success: true, path: result.path };
       }
+      setStatusMessage(result.error ? `Erreur: ${result.error}` : 'Export annulé.');
+      return { success: false, error: result.error };
     } catch (error) {
       console.error('Error exporting KML:', error);
       setStatusMessage(`Erreur: ${error instanceof Error ? error.message : 'Export failed'}`);
+      return failed(error);
     } finally {
       setIsExporting(false);
     }
   }, [multiZoneState.zones, options.borderColor, setStatusMessage]);
 
-  const handleExport = useCallback(async (format: ExportFormat = exportFormat) => {
+  const handleExport = useCallback(async (format: ExportFormat = exportFormat, target?: ExportTarget): Promise<ExportResult> => {
     switch (format) {
-      case 'svg':
-        await exportSVG();
-        break;
-      case 'png':
-        await exportPNG();
-        break;
-      case 'jpeg':
-        await exportJPEG();
-        break;
-      case 'pdf':
-        await exportPDF();
-        break;
-      case 'kml':
-        await exportKML();
-        break;
+      case 'svg': return exportSVG(target);
+      case 'png': return exportPNG(target);
+      case 'jpeg': return exportJPEG(target);
+      case 'pdf': return exportPDF(target);
+      case 'kml': return exportKML(target);
     }
   }, [exportFormat, exportSVG, exportPNG, exportJPEG, exportPDF, exportKML]);
 

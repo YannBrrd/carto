@@ -15,7 +15,8 @@ import { releaseNotesText } from './releaseNotes';
 import { INITIAL_MENU_STATE, MenuState, parseMenuState } from './menuActions';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
 import { parseCliArgs } from './cliArgs';
-import { registerBatchHandlers, runCliCommand } from './batchMain';
+import { electronHiddenJobs, registerBatchHandlers, runCliCommand } from './batchMain';
+import { setupMcp, runMcpRelay, McpController } from './mcp/mcpMain';
 
 // `carto --batch ...` exports a batch of territories instead of opening the application
 const cliCommand = parseCliArgs(process.argv);
@@ -163,6 +164,9 @@ function createWindow() {
     }
   });
 
+  // A page that loads has not registered its MCP command handlers yet
+  contents.on('did-start-loading', () => mcp?.windowLoading());
+
   // Load the index.html
   mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
 
@@ -281,6 +285,15 @@ function createMenu() {
     isPackaged: app.isPackaged,
     platform: process.platform,
     send: (action) => mainWindow?.webContents.send('menu-action', action),
+    mcp: {
+      enabled: mcp?.isEnabled() ?? false,
+      toggle: () => { mcp?.toggle(); },
+      tunnel: mcp?.isTunnelEnabled() ?? false,
+      toggleTunnel: () => { mcp?.toggleTunnel(); },
+      copyConfig: () => { mcp?.copyConfig(); },
+      regenerateToken: () => { mcp?.regenerateToken(); },
+      chooseOutputDir: () => { mcp?.chooseOutputDir(); },
+    },
     openHelp,
     checkForUpdates: () => { checkForUpdatesFromMenu(); },
     showAbout,
@@ -299,19 +312,54 @@ ipcMain.on('menu-state', (_event, value: unknown) => {
 });
 
 registerBatchHandlers(() => mainWindow);
+// Batches of the command line and exports of AI clients, in hidden windows
+const hiddenJobs = electronHiddenJobs(openBatchWindow);
+
+// Control by AI clients (MCP): the server of the application, in the window mode only
+let mcp: McpController | null = null;
 
 app.on('ready', () => {
+  if (cliCommand.mode === 'mcp') {
+    runMcpRelay().then(code => app.exit(code));
+    return;
+  }
   if (cliCommand.mode !== 'gui') {
     configureSession();
-    runCliCommand(cliCommand, openBatchWindow).catch(error => {
+    runCliCommand(cliCommand, hiddenJobs).catch(error => {
       process.stderr.write(`Erreur : ${String(error)}\n`);
       app.exit(2);
     });
     return;
   }
+  // The first window of the application holds the lock. Started by `carto --mcp` while it is
+  // open, this instance hands over to it, which serves the AI clients; any other start still
+  // opens a window, as before
+  const firstInstance = app.requestSingleInstanceLock({ mcpServe: cliCommand.mcpServe === true });
+  if (!firstInstance && cliCommand.mcpServe) {
+    app.quit();
+    return;
+  }
+  app.on('second-instance', (_event, _argv, _cwd, data) => {
+    if ((data as { mcpServe?: boolean } | null)?.mcpServe !== true || !mcp) return;
+    mcp.serveForSession().catch(error => console.error('MCP server:', error));
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
+  mcp = setupMcp({
+    getWindow: () => mainWindow,
+    preferences,
+    serveForSession: cliCommand.mcpServe === true,
+    onChange: createMenu,
+    hiddenJobs,
+  });
   createWindow();
   createMenu();
   setupAutoUpdater();
+  mcp.init().catch(error => console.error('MCP server:', error));
+});
+
+app.on('will-quit', () => {
+  mcp?.stop();
 });
 
 app.on('window-all-closed', () => {
