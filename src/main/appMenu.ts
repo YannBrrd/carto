@@ -121,6 +121,8 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
           { role: 'toggleDevTools', label: 'Outils de développement' },
           { type: 'separator' },
         ] as MenuItemConstructorOptions[]),
+        command('Aperçu avant export…', 'preview-export', state.hasZones && !state.busy),
+        { type: 'separator' },
         toggle('Icônes POI', 'toggle-poi', state.showPOI),
         toggle('Boussole', 'toggle-compass', state.showCompass),
         toggle('Numéros des bâtiments', 'toggle-house-numbers', state.showHouseNumbers),

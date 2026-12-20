@@ -8,6 +8,7 @@ export const MENU_ACTIONS = [
   'export-svg', 'export-png', 'export-jpeg', 'export-pdf', 'export-kml', 'batch-export',
   'new-zone', 'simplify-zone', 'undo-simplification', 'clear-zones',
   'edit-style', 'edit-rules', 'save-style-as', 'delete-style',
+  'preview-export',
   'toggle-offline', 'toggle-poi', 'toggle-compass', 'toggle-house-numbers',
 ] as const;
 

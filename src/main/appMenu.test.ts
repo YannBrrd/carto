@@ -44,7 +44,7 @@ describe('buildMenuTemplate', () => {
 
   it('greys out the zone and export commands that cannot be done', () => {
     const template = buildMenuTemplate(state({ canAddZone: false }), deps());
-    for (const label of ['SVG', 'PNG', 'JPEG', 'PDF géoréférencé', 'KML des zones', 'Simplifier le contour',
+    for (const label of ['SVG', 'PNG', 'JPEG', 'PDF géoréférencé', 'KML des zones', 'Aperçu avant export…', 'Simplifier le contour',
       'Annuler la simplification', 'Effacer toutes les zones', 'Nouvelle zone']) {
       expect(find(template, label).enabled).toBe(false);
     }

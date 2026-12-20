@@ -86,6 +86,8 @@ export interface UseExportReturn {
   // Actions
   // Exports in the given format, by default the selected one; to a path for AI clients
   handleExport: (format?: ExportFormat, target?: ExportTarget) => Promise<ExportResult>;
+  // The SVG every map export is made from, for the preview; null without a zone
+  previewSvg: () => Promise<string | null>;
 }
 
 export function useExport(
@@ -360,5 +362,6 @@ export function useExport(
     lastExportedFile,
     setExportFormat,
     handleExport,
+    previewSvg: prepareExportData,
   };
 }
