@@ -64,3 +64,4 @@ tmpclaude-*
 *.rpm
 *.snap
 nul
+.vitest/
