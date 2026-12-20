@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface ExportPreviewModalProps {
   // The SVG of the export, as generateSVG wrote it
@@ -12,8 +12,14 @@ interface ExportPreviewModalProps {
  */
 export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({ svg, onClose }) => {
   const [fitted, setFitted] = useState(true);
-  const url = useMemo(() => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })), [svg]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  // Created and revoked by the same effect: React runs effects twice in strict mode, and a URL
+  // made outside would be revoked by the first cleanup and shown broken
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const created = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    setUrl(created);
+    return () => URL.revokeObjectURL(created);
+  }, [svg]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
@@ -27,7 +33,7 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({ svg, onC
         style={{ width: '95vw', maxWidth: '95vw', height: '92vh', maxHeight: '92vh' }}>
         <h2 id="export-preview-title">Aperçu avant export</h2>
         <div className="modal-body" style={{ padding: 0, overflow: 'auto', display: 'flex', minHeight: 0, background: '#6b7280' }}>
-          <img
+          {url && <img
             src={url}
             alt="Carte telle qu'elle sera exportée"
             onClick={() => setFitted(!fitted)}
@@ -35,7 +41,7 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({ svg, onC
               margin: 'auto', background: 'white', cursor: fitted ? 'zoom-in' : 'zoom-out',
               ...(fitted ? { maxWidth: '100%', maxHeight: '100%' } : {}),
             }}
-          />
+          />}
         </div>
         <div className="modal-footer">
           <button type="button" className="secondary" onClick={() => setFitted(!fitted)}>

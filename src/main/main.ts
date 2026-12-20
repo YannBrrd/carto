@@ -14,6 +14,7 @@ import { buildMenuTemplate } from './appMenu';
 import { releaseNotesText } from './releaseNotes';
 import { INITIAL_MENU_STATE, MenuState, parseMenuState } from './menuActions';
 import { createPreferencesStore, PreferencesStore } from './preferencesStore';
+import { createCommuneStore, CommuneStore } from './communeStore';
 import { parseCliArgs } from './cliArgs';
 import { electronHiddenJobs, registerBatchHandlers, runCliCommand } from './batchMain';
 import { setupMcp, runMcpRelay, McpController } from './mcp/mcpMain';
@@ -95,7 +96,7 @@ function configureSession() {
           "script-src 'self'; " +
           "style-src 'self' 'unsafe-inline' https://unpkg.com; " +
           "img-src 'self' data: https://*.tile.openstreetmap.org https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://*.openstreetmap.org https://unpkg.com blob:; " +
-          "connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; " +
+          "connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://geo.api.gouv.fr https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; " +
           "font-src 'self' data:; " +
           "worker-src 'self' blob:;"
         ]
@@ -312,6 +313,14 @@ ipcMain.on('menu-state', (_event, value: unknown) => {
 });
 
 registerBatchHandlers(() => mainWindow);
+
+// Map data of the communes downloaded for the editor
+let communeStore: CommuneStore | undefined;
+const communes = (): CommuneStore => (communeStore ??= createCommuneStore(path.join(app.getPath('userData'), 'communes')));
+ipcMain.handle('communes-list', () => communes().list());
+ipcMain.handle('communes-save', (_event, info: unknown, json: string) => communes().save(info, json));
+ipcMain.handle('communes-read', (_event, id: string) => communes().read(id));
+ipcMain.handle('communes-remove', (_event, id: string) => communes().remove(id));
 // Batches of the command line and exports of AI clients, in hidden windows
 const hiddenJobs = electronHiddenJobs(openBatchWindow);
 

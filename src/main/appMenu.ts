@@ -58,6 +58,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
         command('Ouvrir un KML…', 'open-kml', !state.busy, 'CmdOrCtrl+O'),
         command('Ouvrir un fichier OSM…', 'open-osm'),
         toggle('Mode hors-ligne', 'toggle-offline', state.offlineMode),
+        command('Communes hors-ligne…', 'local-communes'),
         { type: 'separator' },
         {
           label: 'Exporter',

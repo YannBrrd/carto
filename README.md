@@ -21,6 +21,7 @@ Application de bureau multiplateforme pour l'édition de cartes interactives ave
 - **Valeurs dépendantes du zoom** : Dans les règles, largeurs et tailles par niveau de zoom (la carte et l'export utilisent les valeurs du zoom 16)
 - **Personnalisation des polices** : Choix de la police et option gras pour les labels
 - **Recherche d'adresses** : Localisez et centrez la carte sur une adresse (Nominatim)
+- **Communes hors-ligne** : Téléchargez une fois les données de vos communes (recherche par nom ou code postal, avec suggestions) ; la carte et l'export s'en servent sans attendre les serveurs, et Carto prévient quand elles ont vieilli
 - **Mode hors-ligne** : Chargez des fichiers .osm locaux pour travailler sans connexion
 - **Panneaux réductibles** : Minimisez les panneaux pour plus d'espace carte
 - **Mises à jour automatiques** : Vérification et téléchargement des mises à jour depuis GitHub
@@ -371,6 +372,7 @@ Une GitHub Release sera créée automatiquement avec les binaires Windows, macOS
 - **TypeScript** - Typage statique
 - **Leaflet** - Cartographie interactive
 - **Overpass API** - Données OpenStreetMap
+- **geo.api.gouv.fr** - Suggestions de communes françaises
 - **Turf** - Fusion des zones
 - **jsPDF** - Génération de fichiers PDF (géoréférencés)
 - **Vitest** et **Testing Library** - Tests
@@ -393,6 +395,7 @@ npm start
 - Vérifiez votre connexion Internet
 - Zoomez davantage (niveau 15 minimum)
 - L'API Overpass peut être surchargée, réessayez après quelques minutes
+- Pour ne plus en dépendre, téléchargez vos communes une fois : **Fichier › Communes hors-ligne…**
 
 ### Le fond de carte affiche « API KEY REQUIRED »
 

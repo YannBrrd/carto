@@ -341,6 +341,67 @@ describe('MapEditor application menu', () => {
   });
 });
 
+describe('MapEditor warning about old offline communes', () => {
+  const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+  const commune = (id: string, name: string, age: number) =>
+    ({ id, name, bbox: { south: 48.9, west: 2.1, north: 48.95, east: 2.2 }, dataDate: daysAgo(age), savedAt: daysAgo(age), bytes: 1000, elements: 10 });
+
+  afterEach(() => {
+    delete (window as any).electronAPI;
+  });
+
+  function stub(list: unknown[], maxAge: number | null) {
+    (window as any).electronAPI = {
+      getPreference: async (key: string) => (key === 'communeMaxAgeDays' ? maxAge : null),
+      setPreference: async () => ({ success: true }),
+      communes: { list: async () => list, save: async () => list, read: async () => '{"elements":[]}', remove: async () => [] },
+    };
+  }
+
+  it('names at startup the communes whose data is older than the age of the preferences', async () => {
+    stub([commune('r1', 'Sartrouville', 40), commune('r2', 'Maisons-Laffitte', 3)], null);
+    const { findByText } = render(editor(idle));
+    expect(await findByText(/Les données hors-ligne de Sartrouville\s+ont plus de 30 jours\./)).toBeTruthy();
+  });
+
+  it('counts the communes beyond two', async () => {
+    stub([commune('r1', 'Sartrouville', 40), commune('r2', 'Maisons-Laffitte', 12), commune('r3', 'Houilles', 20)], 10);
+    const { findByText } = render(editor(idle));
+    expect(await findByText(/Les données hors-ligne de Sartrouville et 2 autres communes\s+ont plus de 10 jours\./)).toBeTruthy();
+  });
+
+  it('says nothing when the data is recent, or when the age is 0', async () => {
+    stub([commune('r1', 'Sartrouville', 3)], 30);
+    const recent = render(editor(idle));
+    await settle();
+    expect(recent.queryByText(/Les données hors-ligne/)).toBeNull();
+    recent.unmount();
+    stub([commune('r1', 'Sartrouville', 400)], 0);
+    const never = render(editor(idle));
+    await settle();
+    expect(never.queryByText(/Les données hors-ligne/)).toBeNull();
+  });
+
+  it('opens the list of communes from the warning, which then goes', async () => {
+    stub([commune('r1', 'Sartrouville', 40)], 30);
+    const { findByText, getByText, queryByText } = render(editor(idle));
+    await findByText(/Les données hors-ligne/);
+    fireEvent.click(getByText('Actualiser…'));
+    expect(await findByText('Communes téléchargées')).toBeTruthy();
+    expect(queryByText(/Les données hors-ligne/)).toBeNull();
+  });
+
+  it('is closed without opening anything', async () => {
+    stub([commune('r1', 'Sartrouville', 40)], 30);
+    const { findByText, getByLabelText, queryByText } = render(editor(idle));
+    await findByText(/Les données hors-ligne/);
+    fireEvent.click(getByLabelText("Fermer l'avertissement"));
+    expect(queryByText(/Les données hors-ligne/)).toBeNull();
+    expect(queryByText('Communes téléchargées')).toBeNull();
+  });
+});
+
 describe('MapEditor drawing cancel', () => {
   const idle: ColorEditMode = { active: false, selectedColor: '#ff0000', selectedCategory: null, selectionMode: 'click' };
 

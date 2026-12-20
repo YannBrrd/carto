@@ -211,6 +211,36 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Icon-only buttons of a list row */
+button.icon-button {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  background: transparent;
+  color: #555;
+  vertical-align: middle;
+}
+
+button.icon-button:hover:not(:disabled) {
+  background: #e8eef5;
+  color: #0066cc;
+}
+
+button.icon-button.danger:hover:not(:disabled) {
+  background: #fdecea;
+  color: #b00020;
+}
+
+button.icon-button:disabled {
+  background: transparent;
+  color: #bbb;
+}
+
+button.icon-button:focus-visible {
+  outline: 2px solid #0066cc;
+  outline-offset: 1px;
+}
+
 button.secondary {
   background: #6c757d;
   margin-top: 10px;
@@ -392,6 +422,14 @@ button.secondary:hover {
 
 .modal-footer button.secondary {
   margin-top: 0;
+}
+
+/* Fields and buttons do not inherit the font of the page by themselves */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 /* Address Search Styles */

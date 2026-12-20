@@ -294,6 +294,13 @@ declare global {
       getPreference: <T = unknown>(key: string) => Promise<T | null>;
       setPreference: (key: string, value: unknown) => Promise<{ success: boolean }>;
       getAllPreferences: () => Promise<Record<string, unknown>>;
+      /** Map data of communes kept on disk (`communeStore.ts`) */
+      communes: {
+        list: () => Promise<import('../main/communeInfo').CommuneEntry[]>;
+        save: (info: import('../main/communeInfo').CommuneInfo, json: string) => Promise<import('../main/communeInfo').CommuneEntry>;
+        read: (id: string) => Promise<string | null>;
+        remove: (id: string) => Promise<void>;
+      };
       /** Control by AI clients (MCP): commands of the main process and their results */
       mcp: {
         onCommand: (callback: (message: unknown) => void) => () => void;

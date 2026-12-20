@@ -21,6 +21,8 @@ import { BatchExportModal } from './BatchExportModal';
 import { useOSMDataLoader } from '../hooks/useOSMDataLoader';
 import { useOSMOverlay } from '../hooks/useOSMOverlay';
 import { ExportPreviewModal } from './ExportPreviewModal';
+import { CommunesModal } from './CommunesModal';
+import { initLocalCommunes, maxAgeDays, outdatedCommunes } from '../utils/localCommunes';
 import { useContextRectangle } from '../hooks/useContextRectangle';
 import { useColorEditing } from '../hooks/useColorEditing';
 import { usePolygonDrawing } from '../hooks/usePolygonDrawing';
@@ -135,6 +137,17 @@ const MapEditor: React.FC<MapEditorProps> = ({
   // Border color follows the style but can be customized
   const [exportBorderColor, setExportBorderColor] = useState(renderStyle.borderColor);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [communesModalOpen, setCommunesModalOpen] = useState(false);
+  // Communes kept on disk answer the views they cover, before Overpass; those whose data is
+  // older than the age set in their window are named in a warning at startup
+  const [outdated, setOutdated] = useState<{ names: string[]; days: number } | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const [list, days] = [await initLocalCommunes(), await maxAgeDays()];
+      const names = outdatedCommunes(list, days).map(commune => commune.name);
+      if (names.length > 0) setOutdated({ names, days });
+    })().catch(() => {});
+  }, []);
   const [exteriorMask, setExteriorMask] = useState<L.Polygon | null>(null);
 
   // Track zone polygons for visual feedback and interactions
@@ -793,6 +806,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
     'export-pdf': () => exportAs('pdf'),
     'export-kml': () => exportAs('kml'),
     'batch-export': () => setBatchModalOpen(true),
+    'local-communes': () => setCommunesModalOpen(true),
     'new-zone': () => { if (!busy && multiZoneState.zones.length < MAX_ZONES) startDrawing(); },
     'simplify-zone': simplifyActiveZone,
     'undo-simplification': undoSimplification,
@@ -994,6 +1008,22 @@ const MapEditor: React.FC<MapEditorProps> = ({
           </>
         )}
       </MapContainer>
+
+      {outdated && (
+        <div role="status" style={{
+          position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, maxWidth: '70%',
+          display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', fontSize: '13px',
+          background: '#fff8e1', border: '1px solid #f0c36d', borderRadius: '6px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+        }}>
+          <span>
+            Les données hors-ligne de {outdated.names.length <= 2 ? outdated.names.join(' et ') : `${outdated.names[0]} et ${outdated.names.length - 1} autres communes`}
+            {' '}ont plus de {outdated.days} jours.
+          </span>
+          <button type="button" style={{ width: 'auto', padding: '4px 10px', whiteSpace: 'nowrap' }}
+            onClick={() => { setOutdated(null); setCommunesModalOpen(true); }}>Actualiser…</button>
+          <button type="button" className="icon-button" aria-label="Fermer l'avertissement" onClick={() => setOutdated(null)}>×</button>
+        </div>
+      )}
 
       {/* Compass overlay on map */}
       {showCompass && (
@@ -1329,6 +1359,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
 
       {/* Opened from the menu: shown whatever the state of the tools panel */}
       {exportPreview && <ExportPreviewModal svg={exportPreview} onClose={() => setExportPreview(null)} />}
+      {communesModalOpen && <CommunesModal onClose={() => setCommunesModalOpen(false)} />}
       {batchModalOpen && (
         <BatchExportModal
           style={renderStyle}

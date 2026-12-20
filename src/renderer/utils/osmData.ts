@@ -20,6 +20,13 @@ let osmCache: OSMCache | null = null;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 const MAX_CACHE_ELEMENTS = 50000; // Don't cache very large responses to prevent memory issues
 
+// Data kept on disk (downloaded communes), asked before Overpass: null when it does not cover the bounds
+export type LocalSource = (bounds: L.LatLngBounds) => Promise<{ elements: any[] } | null>;
+let localSource: LocalSource | null = null;
+export function setLocalSource(source: LocalSource | null): void {
+  localSource = source;
+}
+
 // Offline mode data storage
 let offlineData: { elements: any[] } | null = null;
 let offlineDataBounds: OSMBounds | null = null;
@@ -30,7 +37,7 @@ let offlineViewCache: { bounds: L.LatLngBounds; data: { elements: any[] } } | nu
 
 interface Box { south: number; west: number; north: number; east: number }
 
-interface OfflineIndex {
+export interface OfflineIndex {
   nodes: Map<number, any>;
   ways: Map<number, any>;
   relations: Map<number, any>;
@@ -92,7 +99,7 @@ function unionBox(a: Box | null, b: Box): Box {
   return { south: Math.min(a.south, b.south), north: Math.max(a.north, b.north), west: Math.min(a.west, b.west), east: Math.max(a.east, b.east) };
 }
 
-function buildOfflineIndex(data: { elements: any[] }): OfflineIndex {
+export function buildOfflineIndex(data: { elements: any[] }): OfflineIndex {
   const index: OfflineIndex = {
     nodes: new Map(), ways: new Map(), relations: new Map(), wayBoxes: new Map(), relationBoxes: new Map(), taggedNodes: [],
   };
@@ -129,7 +136,7 @@ const intersects = (box: Box, bounds: L.LatLngBounds): boolean =>
  * multipolygons touching the bounds with every member way (rings must assemble), and the
  * POI and house number nodes in the bounds
  */
-function offlineDataInBounds(index: OfflineIndex, bounds: L.LatLngBounds): { elements: any[] } {
+export function offlineDataInBounds(index: OfflineIndex, bounds: L.LatLngBounds): { elements: any[] } {
   const wayIds = new Set<number>();
   const elements: any[] = [];
   for (const [id, box] of index.wayBoxes) {
@@ -179,7 +186,7 @@ function boundsContained(requested: L.LatLngBounds, cached: L.LatLngBounds): boo
 }
 
 // Expand bounds by a margin to reduce re-fetches on small movements
-function expandBounds(bounds: L.LatLngBounds, margin: number = 0.2): L.LatLngBounds {
+export function expandBounds(bounds: L.LatLngBounds, margin: number = 0.2): L.LatLngBounds {
   const latDiff = (bounds.getNorth() - bounds.getSouth()) * margin;
   const lngDiff = (bounds.getEast() - bounds.getWest()) * margin;
   return L.latLngBounds(
@@ -285,6 +292,9 @@ export async function fetchOSMData(bounds: L.LatLngBounds, useOffline: boolean =
     return data;
   }
 
+  const local = await localSource?.(bounds);
+  if (local) return local;
+
   // Check online cache
   if (osmCache) {
     const now = Date.now();
@@ -328,6 +338,9 @@ export interface OverpassFetchOptions {
   fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
   retryDelayMs?: number;
   timeoutMs?: number;  // Client-side limit per server, the query itself is limited to 30 s by the server
+  // A server may answer from a database months behind: an answer this refuses is kept only
+  // in case no other server gives a better one (the latest of them is then returned)
+  isFresh?: (data: any) => boolean;
 }
 
 // Above the 30 s of the query, leaving time for the answer to arrive
@@ -377,6 +390,8 @@ export async function fetchFromOverpass(query: string, options: OverpassFetchOpt
   let lastStatus: number | null = null;
   let lastRemark: string | null = null;
   let timedOut = false;
+  let late: any = null;
+  const dateOf = (data: any): string => typeof data?.osm3s?.timestamp_osm_base === 'string' ? data.osm3s.timestamp_osm_base : '';
 
   for (let i = 0; i < servers.length; i++) {
     if (i > 0 && retryDelayMs > 0) {
@@ -405,7 +420,11 @@ export async function fetchFromOverpass(query: string, options: OverpassFetchOpt
           continue;  // Not JSON (e.g. an HTML error page) or cut off: next server
         }
         const remark = typeof data?.remark === 'string' ? data.remark : null;
-        if (remark === null) return data;
+        if (remark === null) {
+          if (!options.isFresh || options.isFresh(data)) return data;
+          if (late === null || dateOf(data) > dateOf(late)) late = data;
+          continue;
+        }
         // The server gave up on the query: its empty answer must not be shown or cached
         if (EXHAUSTED_REMARK.test(remark)) timedOut = true;
         else lastRemark = remark;
@@ -418,5 +437,6 @@ export async function fetchFromOverpass(query: string, options: OverpassFetchOpt
     }
   }
 
+  if (late !== null) return late;
   throw overpassError(lastStatus, timedOut, lastRemark);
 }
