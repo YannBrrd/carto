@@ -184,7 +184,7 @@ setStatusMessage("Impossible de récupérer les données OSM. Veuillez réessaye
 ## Features Overview
 
 **Styling:**
-- Presets: Maps (colors measured on Google Maps in October 2026) and OpenStreetMap; custom presets saved in localStorage
+- Presets: Maps (colors measured on Google Maps in October 2026) and OpenStreetMap (colors of OpenStreetMap Carto, the style of openstreetmap.org; the preset and the ruleset of that name agree, `defaultPresets.test.ts`); custom presets saved in localStorage
 - `RenderStyle` per road level (motorway, primary, secondary, tertiary, residential, path, footway, cycleway): color, opacity, casing color (`strokeColor`), casing opacity (`casingOpacity`, defaults to the opacity; a border-only road has opacity 0), width scale, line style and casing line style
 - Railways styled per type (`rail`, `lightRail`, `tram`, `subway`, `tunnel`)
 - Roads in tunnels (`highwayTunnel`) and culverted waterways (`waterwayTunnel`) only override what they set

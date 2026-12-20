@@ -786,15 +786,15 @@ export const OSM_CARTO_RULESET: Ruleset = {
     'font-weight': 'normal',
     'text-halo-width': '35%',
     'text-halo-opacity': 0.75,
-    'text-halo-color': '#f2efe9',
+    'text-halo-color': '#ffffff',
   },
   rules: [
     // Landuse - residential
     {
       target: { featurePattern: 'landuse_residential' },
       properties: [
-        { property: 'fill-color', value: '#dcdcdc' },
-        { property: 'fill-opacity', value: 0.5 },
+        { property: 'fill-color', value: '#e0dfdf' },
+        { property: 'fill-opacity', value: 1 },
         { property: 'line-style', value: 'none' },
       ],
       draws: ['fill'],
@@ -805,7 +805,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
       target: { featurePattern: 'landuse_commercial' },
       properties: [
         { property: 'fill-color', value: '#f2dad9' },
-        { property: 'fill-opacity', value: 0.5 },
+        { property: 'fill-opacity', value: 1 },
         { property: 'line-style', value: 'none' },
       ],
       draws: ['fill'],
@@ -816,7 +816,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
       target: { featurePattern: 'landuse_industrial' },
       properties: [
         { property: 'fill-color', value: '#ebdbe8' },
-        { property: 'fill-opacity', value: 0.5 },
+        { property: 'fill-opacity', value: 1 },
         { property: 'line-style', value: 'none' },
       ],
       draws: ['fill'],
@@ -827,7 +827,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
       target: { featurePattern: 'landuse_farmland' },
       properties: [
         { property: 'fill-color', value: '#eef0d5' },
-        { property: 'fill-opacity', value: 0.7 },
+        { property: 'fill-opacity', value: 1 },
         { property: 'line-style', value: 'none' },
       ],
       draws: ['fill'],
@@ -860,7 +860,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
       target: { featurePattern: 'natural_grassland' },
       properties: [
         { property: 'fill-color', value: '#c8facc' },
-        { property: 'fill-opacity', value: 0.8 },
+        { property: 'fill-opacity', value: 1 },
         { property: 'line-style', value: 'none' },
       ],
       draws: ['fill'],
@@ -877,13 +877,13 @@ export const OSM_CARTO_RULESET: Ruleset = {
       draws: ['fill'],
       conditionals: [],
     },
-    // Buildings - OSM salmon/brown style
+    // Buildings - one fill, places of worship a shade darker; outlines are the fill darkened by 15 %
     {
       target: { featurePattern: 'building*' },
       properties: [
-        { property: 'fill-color', value: '#d9b99b' },
+        { property: 'fill-color', value: '#d9d0c9' },
         { property: 'fill-opacity', value: 1 },
-        { property: 'line-color', value: '#b5a186' },
+        { property: 'line-color', value: '#b9a99c' },
         { property: 'line-width', value: 0.5 },
         { property: 'min-zoom', value: 15 },
       ],
@@ -891,22 +891,8 @@ export const OSM_CARTO_RULESET: Ruleset = {
       conditionals: [
         {
           type: 'if',
-          featurePattern: 'building_commercial',
-          properties: [{ property: 'fill-color', value: '#c9a686' }],
-          draws: [],
-          children: [],
-        },
-        {
-          type: 'elseif',
-          featurePattern: 'building_industrial',
-          properties: [{ property: 'fill-color', value: '#b8a08c' }],
-          draws: [],
-          children: [],
-        },
-        {
-          type: 'elseif',
           featurePattern: 'building_religious',
-          properties: [{ property: 'fill-color', value: '#a0a0a0' }],
+          properties: [{ property: 'fill-color', value: '#c4b6ab' }, { property: 'line-color', value: '#a48f7e' }],
           draws: [],
           children: [],
         },
@@ -925,7 +911,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
       properties: [
         { property: 'line-color', value: '#aad3df' },
         { property: 'line-width', value: { type: 'zoom-dependent', stops: [{ zoom: 10, value: 1 }, { zoom: 14, value: 3 }, { zoom: 18, value: 6 }] } },
-        { property: 'text-color', value: '#aad3df' },
+        { property: 'text-color', value: '#4d80b3' },
         { property: 'font-weight', value: 'normal' },
         { property: 'min-zoom', value: 13 },
       ],
@@ -955,7 +941,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
         { property: 'line-color', value: '#fcd6a4' },
         { property: 'line-width', value: { type: 'zoom-dependent', stops: [{ zoom: 10, value: 2 }, { zoom: 14, value: 4 }, { zoom: 18, value: 10 }] } },
         { property: 'border-style', value: 'solid' },
-        { property: 'border-color', value: '#c97700' },
+        { property: 'border-color', value: '#a06b00' },
         { property: 'border-width', value: '15%' },
         { property: 'line-join', value: 'round' },
         { property: 'min-zoom', value: 8 },
@@ -970,7 +956,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
         { property: 'line-color', value: '#f7fabf' },
         { property: 'line-width', value: { type: 'zoom-dependent', stops: [{ zoom: 11, value: 1.5 }, { zoom: 14, value: 3 }, { zoom: 18, value: 8 }] } },
         { property: 'border-style', value: 'solid' },
-        { property: 'border-color', value: '#8a7a00' },
+        { property: 'border-color', value: '#707d05' },
         { property: 'border-width', value: '10%' },
         { property: 'line-join', value: 'round' },
         { property: 'min-zoom', value: 10 },
@@ -985,7 +971,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
         { property: 'line-color', value: '#ffffff' },
         { property: 'line-width', value: { type: 'zoom-dependent', stops: [{ zoom: 12, value: 1 }, { zoom: 15, value: 2 }, { zoom: 18, value: 6 }] } },
         { property: 'border-style', value: 'solid' },
-        { property: 'border-color', value: '#bbb' },
+        { property: 'border-color', value: '#8f8f8f' },
         { property: 'border-width', value: '15%' },
         { property: 'line-join', value: 'round' },
         { property: 'min-zoom', value: 12 },
@@ -1008,7 +994,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
       draws: ['line', 'text'],
       conditionals: [],
     },
-    // Highways - footway/path (brown)
+    // Highways - footway/path (salmon)
     {
       target: { featurePattern: 'highway_footway' },
       properties: [
@@ -1024,7 +1010,7 @@ export const OSM_CARTO_RULESET: Ruleset = {
     {
       target: { featurePattern: 'highway_path' },
       properties: [
-        { property: 'line-color', value: '#d4a373' },
+        { property: 'line-color', value: '#fa8072' },
         { property: 'line-width', value: 1 },
         { property: 'line-style', value: 'dash' },
         { property: 'line-opacity', value: 0.6 },
