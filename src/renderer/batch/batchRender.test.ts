@@ -66,10 +66,10 @@ describe('createBatchRenderer', () => {
     expect(encoded.overLimit).toBe(false);
   });
 
-  it('marks an SVG over the size limit, which it cannot reduce', async () => {
+  it('applies no size limit to the SVG, as the application', async () => {
     const big = svg + ' '.repeat(5 * 1024);
     const encoded = await createBatchRenderer().render('svg', big, plan, profile({ maxExportSizeEnabled: true, maxExportSizeKB: 1 }));
-    expect(encoded.overLimit).toBe(true);
+    expect(encoded.overLimit).toBe(false);
   });
 
   it('draws the images at the size of the page', async () => {

@@ -25,9 +25,9 @@ async function renderFormat(format: BatchFormat, svg: string, plan: AcceptedPlan
   const minQuality = profile.export.minQualityPercent / 100;
   const dimensions = { width: plan.frame.width, height: plan.frame.height };
 
+  // The size limit reduces images only: an SVG cannot be reduced (same as the application)
   if (format === 'svg') {
-    const sizeKB = new Blob([svg]).size / 1024;
-    return { data: { text: svg }, sizeKB, overLimit: maxExportSizeEnabled && sizeKB > maxExportSizeKB };
+    return { data: { text: svg }, sizeKB: new Blob([svg]).size / 1024, overLimit: false };
   }
 
   if (format === 'png') {
