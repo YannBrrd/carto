@@ -10,6 +10,7 @@ import {
   svgToCanvas, encodeCanvas, releaseCanvas, dataUrlSizeKB, bestUnderLimit, encodePngUnderLimit, encodeJpegUnderLimit,
   buildGeoPdf, Encoded,
 } from '../utils/rasterExport';
+import { localCommuneData } from '../utils/localCommunes';
 import { BatchFormat, BatchProfile } from './batchProfile';
 import { AcceptedPlan, BatchData, BatchRenderer, Box, FetchedData, PrepareProgress } from './batchRunner';
 
@@ -89,14 +90,22 @@ async function cachedAnswer(cache: CacheApi, query: string): Promise<unknown | n
   }
 }
 
+/** Data kept on disk for the bounds (the downloaded communes), null when it does not cover them */
+export type LocalData = (bounds: L.LatLngBounds) => Promise<unknown | null>;
+
 /**
- * Batch data from Overpass, through the disk cache when there is one; `refresh` downloads
- * again and replaces what the cache holds
+ * Batch data: the communes kept on disk when they cover the territory, else Overpass through
+ * the disk cache when there is one; `refresh` downloads again, replaces what the cache holds
+ * and leaves the communes aside (their window refreshes them)
  */
-export function createBatchRenderer(options: { cache?: CacheApi; refresh?: boolean } = {}): BatchRenderer {
-  const { cache, refresh = false } = options;
+export function createBatchRenderer(options: { cache?: CacheApi; refresh?: boolean; local?: LocalData } = {}): BatchRenderer {
+  const { cache, refresh = false, local } = options;
   return {
     async fetchData(bounds: L.LatLngBounds): Promise<FetchedData> {
+      if (local && !refresh) {
+        const data = await local(bounds);
+        if (data !== null) return { data, source: 'commune' };
+      }
       const query = buildOverpassQuery(boxOf(bounds), SERVER_TIMEOUT_S);
       if (cache && !refresh) {
         const data = await cachedAnswer(cache, query);
@@ -139,14 +148,14 @@ export function createOsmFileRenderer(api: OsmFileApi, file: string): BatchRende
   };
 }
 
-/** Where the data of a batch comes from: an OSM file, else Overpass through the disk cache */
+/** Where the data of a batch comes from: an OSM file, else the communes on disk, else Overpass through the disk cache */
 export interface DataChoice {
   osmFile?: string;
   refresh: boolean;
 }
 
 export function rendererFor(choice: DataChoice, api: CacheApi & OsmFileApi): BatchRenderer {
-  return choice.osmFile ? createOsmFileRenderer(api, choice.osmFile) : createBatchRenderer({ cache: api, refresh: choice.refresh });
+  return choice.osmFile ? createOsmFileRenderer(api, choice.osmFile) : createBatchRenderer({ cache: api, refresh: choice.refresh, local: localCommuneData });
 }
 
 const PREPARE_PHASES: Record<string, [number, string]> = {

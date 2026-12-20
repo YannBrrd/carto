@@ -83,6 +83,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     saveOutput: (requested: string, format: string, data: unknown, overwrite: boolean) =>
       ipcRenderer.invoke('mcp-save-output', requested, format, data, overwrite),
   },
+  // Map data of communes kept on disk
+  communes: {
+    list: () => ipcRenderer.invoke('communes-list'),
+    save: (info: unknown, json: string) => ipcRenderer.invoke('communes-save', info, json),
+    read: (id: string) => ipcRenderer.invoke('communes-read', id),
+    remove: (id: string) => ipcRenderer.invoke('communes-remove', id),
+  },
   // Batch export (application and command line)
   batch: {
     listKml: (root: string) => ipcRenderer.invoke('batch-list-kml', root),

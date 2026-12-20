@@ -109,6 +109,14 @@
     <section id="donnees">
       <h2>Données de la carte</h2>
       <p>Par défaut, Carto télécharge les données OpenStreetMap de la vue (serveurs Overpass). Une vue trop grande est refusée : zoomez davantage. Si un serveur ne répond pas, Carto en essaie un autre.</p>
+      <h3>Communes hors-ligne</h3>
+      <p><span class="menu">Fichier › Communes hors-ligne…</span> télécharge une fois les données d’une commune et les garde sur votre ordinateur. Ensuite la carte et l’export s’en servent d’eux-mêmes, sans attendre les serveurs, partout où les communes téléchargées couvrent la vue ; ailleurs, Carto télécharge les données comme d’habitude.</p>
+      <ul>
+        <li><strong>Trouver une commune</strong> : tapez son nom ou son code postal. Les communes françaises sont proposées sous le champ pendant la frappe (service public geo.api.gouv.fr, qui reçoit le texte saisi) ; un code postal propose chacune de ses communes. <span class="menu">Chercher</span> interroge OpenStreetMap : il trouve aussi les communes hors de France et donne l’emprise entière d’un code postal, en un seul téléchargement.</li>
+        <li><strong>Télécharger</strong> : cliquez sur une ligne de la liste, ou choisissez-la avec les flèches et Entrée (Échap ferme la liste). Comptez une minute, davantage quand les serveurs sont occupés : Carto insiste trois fois avant d’abandonner, et garde les données d’avant en cas d’échec. Vous pouvez en demander plusieurs à la suite, elles se téléchargent l’une après l’autre. Les très grandes villes sont refusées : passez par leurs codes postaux.</li>
+        <li><strong>Tenir à jour</strong> : la liste montre la date des données de chaque commune. La flèche circulaire les télécharge de nouveau, la corbeille les retire du disque après confirmation. La mention « serveur en retard » signale des données anciennes de plus d’un mois : aucun serveur à jour n’a répondu, actualisez plus tard.</li>
+        <li><strong>Avertissement au lancement</strong> : Carto signale les communes dont les données ont plus de 30 jours ; ce délai se règle en bas de la fenêtre (0 : jamais d’avertissement).</li>
+      </ul>
       <h3>Mode hors-ligne</h3>
       <p><span class="menu">Fichier › Ouvrir un fichier OSM…</span> charge un fichier <code>.osm</code> exporté d’OpenStreetMap. La carte utilise alors ce fichier au lieu d’Internet et affiche les numéros des maisons. Le fichier est rechargé au prochain démarrage ; <span class="menu">Changer</span> en choisit un autre, <span class="menu">Retirer</span> revient aux données en ligne. <span class="menu">Fichier › Mode hors-ligne</span> active ou coupe ce mode ; le panneau <span class="menu">Styles</span> montre alors le fichier chargé.</p>
     </section>
@@ -164,7 +172,7 @@
       <ol>
         <li>Choisissez le <span class="menu">Dossier des KML (sous-dossiers compris)</span> et le <span class="menu">Dossier de sortie (même arborescence)</span>.</li>
         <li>Cochez les <span class="menu">Formats</span>.</li>
-        <li>Choisissez les <span class="menu">Données</span> : téléchargées (gardées 30 jours en cache, sauf si vous demandez de les retélécharger) ou un fichier OSM <code>.osm.pbf</code>, par exemple un extrait Geofabrik.</li>
+        <li>Choisissez les <span class="menu">Données</span> : téléchargées (gardées 30 jours en cache, sauf si vous demandez de les retélécharger ; un territoire que vos <a href="#donnees">communes hors-ligne</a> couvrent en entier est lu sur le disque, sans téléchargement) ou un fichier OSM <code>.osm.pbf</code>, par exemple un extrait Geofabrik.</li>
         <li><span class="menu">Lancer</span>.</li>
       </ol>
       <p>Chaque territoire est mis en page sur une feuille A4, ou A3 s’il n’y est pas lisible, à 300 dpi. Les territoires déjà exportés sont sautés, sauf si vous cochez <span class="menu">Réexporter les territoires déjà exportés</span> : un lot interrompu reprend donc là où il s’était arrêté. Un fichier <code>rapport.csv</code> dans le dossier de sortie donne le résultat de chaque territoire.</p>
@@ -201,6 +209,7 @@
         <li><span class="menu">Ouvrir un KML…</span> : remplace les zones par celles d’un fichier (<a href="#kml">détails</a>).</li>
         <li><span class="menu">Ouvrir un fichier OSM…</span> : passe en <a href="#donnees">mode hors-ligne</a> avec ce fichier.</li>
         <li><span class="menu">Mode hors-ligne</span> : active ou coupe le <a href="#donnees">mode hors-ligne</a>.</li>
+        <li><span class="menu">Communes hors-ligne…</span> : télécharge et garde les données de <a href="#donnees">communes</a>, pour une carte qui n’attend plus les serveurs.</li>
         <li><span class="menu">Exporter</span> : SVG, PNG, JPEG, PDF géoréférencé ou KML des zones (<a href="#export">détails</a>).</li>
         <li><span class="menu">Export par lot…</span> : <a href="#lot">exporte un dossier de KML</a>.</li>
         <li><span class="menu">Pilotage par IA (MCP)</span>, <span class="menu">Accès par tunnel (ChatGPT web)…</span>, <span class="menu">Copier la configuration MCP</span>, <span class="menu">Régénérer le jeton MCP…</span>, <span class="menu">Dossier des exports IA…</span> : voir <a href="#ia">Pilotage par IA</a>.</li>
@@ -270,6 +279,8 @@
 
       <h3>Version 2.5</h3>
       <ul>
+        <li><strong>Communes hors-ligne</strong> : <span class="menu">Fichier › Communes hors-ligne…</span> garde sur votre ordinateur les données des communes où vous travaillez, avec leur date et un bouton pour les actualiser. Les communes sont proposées pendant la frappe, par nom ou code postal, et Carto prévient au lancement quand les données ont vieilli. La carte, l’export et l’export par lot ne dépendent plus des serveurs dans ces communes.</li>
+        <li><strong>Police</strong> : les boutons et les champs utilisent la même police que le reste de l’application.</li>
         <li><strong>Aperçu avant export</strong> : <span class="menu">Affichage › Aperçu avant export…</span> montre l’image exacte qui sera enregistrée, avant de choisir un fichier.</li>
       </ul>
 

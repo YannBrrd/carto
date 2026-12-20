@@ -4,7 +4,7 @@
  */
 
 export const MENU_ACTIONS = [
-  'open-kml', 'open-osm',
+  'open-kml', 'open-osm', 'local-communes',
   'export-svg', 'export-png', 'export-jpeg', 'export-pdf', 'export-kml', 'batch-export',
   'new-zone', 'simplify-zone', 'undo-simplification', 'clear-zones',
   'edit-style', 'edit-rules', 'save-style-as', 'delete-style',

@@ -27,7 +27,7 @@ export interface BatchIO {
 export type AcceptedPlan = Extract<PagePlan, { ok: true }>;
 
 /** Origin of the data of a territory: Overpass, its disk cache, or a local OSM file */
-export type DataSource = 'network' | 'cache' | 'file';
+export type DataSource = 'network' | 'cache' | 'file' | 'commune';
 
 export interface FetchedData {
   data: unknown;
@@ -235,7 +235,7 @@ const STATUS_LABELS: Record<BatchStatus, string> = {
   error: 'erreur',
 };
 
-const SOURCE_LABELS: Record<DataSource, string> = { network: 'réseau', cache: 'cache', file: 'fichier' };
+const SOURCE_LABELS: Record<DataSource, string> = { network: 'réseau', cache: 'cache', file: 'fichier', commune: 'commune' };
 
 const ORIENTATION_LABELS: Record<string, string> = { portrait: 'portrait', landscape: 'paysage' };
 

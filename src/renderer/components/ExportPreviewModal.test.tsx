@@ -22,6 +22,14 @@ describe('ExportPreviewModal', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   });
 
+  it('never shows a released image in strict mode, where React runs the effects twice', () => {
+    let count = 0;
+    URL.createObjectURL = vi.fn(() => `blob:preview-${++count}`);
+    render(<React.StrictMode><ExportPreviewModal svg={SVG} onClose={() => {}} /></React.StrictMode>);
+    const shown = screen.getByRole('img').getAttribute('src');
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls.map(call => call[0])).not.toContain(shown);
+  });
+
   it('switches between the window size and the real size, by the button or a click on the image', () => {
     render(<ExportPreviewModal svg={SVG} onClose={() => {}} />);
     const image = screen.getByRole('img');

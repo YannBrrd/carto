@@ -21,6 +21,7 @@ Application de bureau multiplateforme pour l'édition de cartes interactives ave
 - **Valeurs dépendantes du zoom** : Dans les règles, largeurs et tailles par niveau de zoom (la carte et l'export utilisent les valeurs du zoom 16)
 - **Personnalisation des polices** : Choix de la police et option gras pour les labels
 - **Recherche d'adresses** : Localisez et centrez la carte sur une adresse (Nominatim)
+- **Communes hors-ligne** : Téléchargez une fois les données de vos communes (recherche par nom ou code postal, avec suggestions) ; la carte et l'export s'en servent sans attendre les serveurs, et Carto prévient quand elles ont vieilli
 - **Mode hors-ligne** : Chargez des fichiers .osm locaux pour travailler sans connexion
 - **Panneaux réductibles** : Minimisez les panneaux pour plus d'espace carte
 - **Mises à jour automatiques** : Vérification et téléchargement des mises à jour depuis GitHub
@@ -154,7 +155,7 @@ Exporte chaque fichier KML d'un dossier et de ses sous-dossiers : un fichier = u
 - **Reprise** : un territoire déjà exporté est ignoré ; relancez un lot interrompu pour reprendre (cochez « Réexporter » pour tout refaire)
 - **Rejets** : KML illisible, sans polygone, plus de 5 polygones, coordonnées invalides, polygone dégénéré ou à trous, territoire trop grand ; une erreur de données OSM est réessayée une fois après une minute
 - **Données** : téléchargées depuis Overpass (une pause de 2 s sépare deux téléchargements ; comptez 10 à 40 s par territoire), ou lues dans un extrait **.osm.pbf** (par exemple [Geofabrik](https://download.geofabrik.de/europe/france.html), par région ou département) : le fichier est lu une fois au début du lot, en quelques minutes pour une région, puis chaque territoire est instantané. Pour une région dense, préférez l'extrait du département (la mémoire utilisée suit le nombre d'éléments couverts par les territoires)
-- **Cache** : les réponses d'Overpass sont gardées 30 jours sur disque (dossier `overpass-cache` des données de l'application) ; relancer un lot avec un autre style ne retélécharge rien. Cochez « Retélécharger les données » (ou `--refresh`) pour des données fraîches. La colonne `donnees` du rapport indique l'origine : réseau, cache ou fichier
+- **Cache** : les réponses d'Overpass sont gardées 30 jours sur disque (dossier `overpass-cache` des données de l'application) ; relancer un lot avec un autre style ne retélécharge rien. Cochez « Retélécharger les données » (ou `--refresh`) pour des données fraîches. Un territoire que vos communes hors-ligne couvrent en entier est lu sur le disque, sans téléchargement (sauf avec `--refresh`). La colonne `donnees` du rapport indique l'origine : réseau, cache, fichier ou commune
 
 **Ligne de commande** (mêmes réglages : le dernier lot lancé depuis l'application est enregistré comme profil, ou **Enregistrer le profil…** pour un fichier) :
 
@@ -371,6 +372,7 @@ Une GitHub Release sera créée automatiquement avec les binaires Windows, macOS
 - **TypeScript** - Typage statique
 - **Leaflet** - Cartographie interactive
 - **Overpass API** - Données OpenStreetMap
+- **geo.api.gouv.fr** - Suggestions de communes françaises
 - **Turf** - Fusion des zones
 - **jsPDF** - Génération de fichiers PDF (géoréférencés)
 - **Vitest** et **Testing Library** - Tests
@@ -393,6 +395,7 @@ npm start
 - Vérifiez votre connexion Internet
 - Zoomez davantage (niveau 15 minimum)
 - L'API Overpass peut être surchargée, réessayez après quelques minutes
+- Pour ne plus en dépendre, téléchargez vos communes une fois : **Fichier › Communes hors-ligne…**
 
 ### Le fond de carte affiche « API KEY REQUIRED »
 
