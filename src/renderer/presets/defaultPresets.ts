@@ -102,9 +102,11 @@ export const MAPS_STYLE: RenderStyle = {
   },
 };
 
+// Colors of OpenStreetMap Carto, the style of openstreetmap.org (road-colors-generated.mss,
+// roads.mss, landcover.mss, buildings.mss, water.mss), read in December 2026
 export const OSM_CARTO_STYLE: RenderStyle = {
-  // Zone styling - Maperitive Default style
-  backgroundColor: '#f5f5f5',
+  // Zone styling
+  backgroundColor: '#f2efe9',  // @land-color
   interiorColor: '#ffffff',
   exteriorGrayscale: true,
   borderColor: '#b3b3b3',
@@ -112,52 +114,62 @@ export const OSM_CARTO_STYLE: RenderStyle = {
   strokeOpacity: 0.8,
   fillOpacity: 0,  // No interior tint: the export keeps the preset colors
 
-  // Highway styles - Maperitive Default colors
+  // Highway styles: fill and casing of each road class
   highway: {
-    motorway: { color: '#849BBD', opacity: 1 },      // Blue-gray motorway
-    primary: { color: '#ECA2A3', opacity: 1 },       // Pink/salmon
-    secondary: { color: '#FDD6A4', opacity: 1 },     // Peach/orange
-    tertiary: { color: '#FEFEB2', opacity: 1 },      // Pale yellow
-    residential: { color: '#ffffff', opacity: 1 },   // White
-    path: { color: '#6E7C6D', opacity: 0.7 },        // Gray-green
-    footway: { color: '#6E7C6D', opacity: 0.7 },     // Gray-green, like paths
-    cycleway: { color: '#0000FF', opacity: 0.6 },    // Blue
+    motorway: { color: '#e892a2', opacity: 1, strokeColor: '#dc2a67' },
+    primary: { color: '#fcd6a4', opacity: 1, strokeColor: '#a06b00' },
+    secondary: { color: '#f7fabf', opacity: 1, strokeColor: '#707d05' },
+    tertiary: { color: '#ffffff', opacity: 1, strokeColor: '#8f8f8f' },
+    residential: { color: '#ffffff', opacity: 1, strokeColor: '#bbbbbb' },
+    path: { color: '#fa8072', opacity: 1, lineStyle: 'dash' },      // Salmon, as footways
+    footway: { color: '#fa8072', opacity: 1, lineStyle: 'dot' },
+    cycleway: { color: '#0000ff', opacity: 1, lineStyle: 'dash' },
   },
 
-  // Building styles - Maperitive brownish
+  // Building styles: one fill, places of worship a shade darker (@building-major-fill);
+  // outlines are the fill darkened by 15 %
   building: {
-    residential: { color: '#BCA9A9', opacity: 1, strokeColor: '#a89999' },
-    commercial: { color: '#BCA9A9', opacity: 1, strokeColor: '#a89999' },
-    industrial: { color: '#BCA9A9', opacity: 1, strokeColor: '#a89999' },
-    religious: { color: '#BCA9A9', opacity: 1, strokeColor: '#a89999' },
-    construction: { color: '#d4c4c4', opacity: 0.6, strokeColor: '#a89999' },
-    default: { color: '#BCA9A9', opacity: 1, strokeColor: '#a89999' },
+    residential: { color: '#d9d0c9', opacity: 1, strokeColor: '#b9a99c' },
+    commercial: { color: '#d9d0c9', opacity: 1, strokeColor: '#b9a99c' },
+    industrial: { color: '#d9d0c9', opacity: 1, strokeColor: '#b9a99c' },
+    religious: { color: '#c4b6ab', opacity: 1, strokeColor: '#a48f7e' },
+    construction: { color: '#d9d0c9', opacity: 0.6, strokeColor: '#b9a99c' },
+    default: { color: '#d9d0c9', opacity: 1, strokeColor: '#b9a99c' },
   },
   buildingStrokeEnabled: true,
 
-  // Landuse styles - Maperitive colors
+  // Landuse styles
   landuse: {
-    residential: { color: '#DCDCDC', opacity: 0.5 },
-    commercial: { color: '#EFC8C8', opacity: 0.6 },
-    industrial: { color: '#DFD1D6', opacity: 0.6 },
-    farmland: { color: '#E9D8BE', opacity: 0.8 },
-    forest: { color: '#8DC56C', opacity: 1, strokeColor: '#659d44' },
+    residential: { color: '#e0dfdf', opacity: 1 },
+    commercial: { color: '#f2dad9', opacity: 1 },
+    industrial: { color: '#ebdbe8', opacity: 1 },
+    farmland: { color: '#eef0d5', opacity: 1 },
+    forest: { color: '#add19e', opacity: 1 },
   },
 
-  // Natural feature styles - Maperitive colors; water and woods outlined a shade darker
+  // Natural feature styles, without outlines; parks and grass share the park green
   natural: {
-    water: { color: '#B5D0D0', opacity: 1, strokeColor: '#8da8a8' },  // Light teal water
-    wood: { color: '#8DC56C', opacity: 1, strokeColor: '#659d44' },   // Green forest
-    grassland: { color: '#CFECA8', opacity: 1 },     // Light green
-    beach: { color: '#FEFEC0', opacity: 1 },         // Sandy yellow
+    water: { color: '#aad3df', opacity: 1 },
+    wood: { color: '#add19e', opacity: 1 },
+    grassland: { color: '#c8facc', opacity: 1 },
+    beach: { color: '#fff1ba', opacity: 1 },
   },
 
-  // Waterway styles - Maperitive water color
+  // Waterway styles
   waterway: {
-    river: { color: '#B5D0D0', opacity: 1 },
-    stream: { color: '#B5D0D0', opacity: 0.9 },
-    canal: { color: '#B5D0D0', opacity: 1 },
-    default: { color: '#B5D0D0', opacity: 1 },
+    river: { color: '#aad3df', opacity: 1 },
+    stream: { color: '#aad3df', opacity: 1 },
+    canal: { color: '#aad3df', opacity: 1 },
+    default: { color: '#aad3df', opacity: 1 },
+  },
+
+  // Label colors: black road names, @water-text, @forest-text
+  labels: {
+    roadColor: '#000000',
+    areaColor: '#46673b',
+    waterColor: '#4d80b3',
+    forestColor: '#46673b',
+    haloColor: '#ffffff',
   },
 
   // Font settings
