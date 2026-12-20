@@ -6,6 +6,7 @@
  */
 
 import { spawn } from 'child_process';
+import { quoteArg } from './clientConfig';
 import * as os from 'os';
 import * as path from 'path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -38,8 +39,7 @@ export function appLaunchArgs(relayDir: string): string[] {
 export function appLauncher(platform: NodeJS.Platform, exe: string, args: string[]): { command: string; args: string[] } {
   if (platform !== 'win32') return { command: exe, args };
   const literal = (text: string) => `'${text.replace(/'/g, "''")}'`;
-  const argument = (arg: string) => literal(/[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg);
-  const argumentList = args.length ? ` -ArgumentList ${args.map(argument).join(',')}` : '';
+  const argumentList = args.length ? ` -ArgumentList ${args.map(arg => literal(quoteArg(arg))).join(',')}` : '';
   return {
     command: 'powershell.exe',
     args: ['-NoProfile', '-NonInteractive', '-Command', `Start-Process -FilePath ${literal(exe)}${argumentList}`],

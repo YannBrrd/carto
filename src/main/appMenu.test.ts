@@ -5,7 +5,7 @@ import { INITIAL_MENU_STATE, MENU_ACTIONS, MenuState, parseMenuState } from './m
 
 const deps = (overrides: Partial<MenuDeps> = {}): MenuDeps => ({
   isPackaged: true, platform: 'linux', send: vi.fn(), openHelp: vi.fn(), checkForUpdates: vi.fn(), showAbout: vi.fn(),
-  mcp: { enabled: false, toggle: vi.fn(), tunnel: false, toggleTunnel: vi.fn(), copyConfig: vi.fn(), regenerateToken: vi.fn(), chooseOutputDir: vi.fn() }, ...overrides,
+  mcp: { enabled: false, toggle: vi.fn(), tunnel: false, toggleTunnel: vi.fn(), regenerateToken: vi.fn(), chooseOutputDir: vi.fn() }, ...overrides,
 });
 
 const items = (template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] =>
@@ -181,13 +181,18 @@ describe('buildMenuTemplate on macOS', () => {
     expect(find(template, 'Aide de Carto').accelerator).toBe('F1');
   });
 
-  it('turns the AI control (MCP) on and off, copies its configuration and renews its token', () => {
-    const mcp = { enabled: true, toggle: vi.fn(), tunnel: true, toggleTunnel: vi.fn(), copyConfig: vi.fn(), regenerateToken: vi.fn(), chooseOutputDir: vi.fn() };
+  it('opens the MCP configuration in the window', () => {
+    const send = vi.fn();
+    click(find(buildMenuTemplate(state(), deps({ send })), 'Configuration MCP…'));
+    expect(send).toHaveBeenCalledWith('mcp-config');
+  });
+
+  it('turns the AI control (MCP) on and off and renews its token', () => {
+    const mcp = { enabled: true, toggle: vi.fn(), tunnel: true, toggleTunnel: vi.fn(), regenerateToken: vi.fn(), chooseOutputDir: vi.fn() };
     const template = buildMenuTemplate(state(), deps({ mcp }));
     const toggle = find(template, 'Pilotage par IA (MCP)');
     expect(toggle).toMatchObject({ type: 'checkbox', checked: true });
     click(toggle);
-    click(find(template, 'Copier la configuration MCP'));
     click(find(template, 'Régénérer le jeton MCP…'));
     click(find(template, 'Dossier des exports IA…'));
     expect(mcp.chooseOutputDir).toHaveBeenCalledOnce();
@@ -198,7 +203,6 @@ describe('buildMenuTemplate on macOS', () => {
     // Only with the HTTP server on
     expect(find(buildMenuTemplate(state(), deps()), 'Accès par tunnel (ChatGPT web)…').enabled).toBe(false);
     expect(mcp.toggle).toHaveBeenCalledOnce();
-    expect(mcp.copyConfig).toHaveBeenCalledOnce();
     expect(mcp.regenerateToken).toHaveBeenCalledOnce();
     expect(find(buildMenuTemplate(state(), deps()), 'Pilotage par IA (MCP)').checked).toBe(false);
   });

@@ -291,7 +291,6 @@ function createMenu() {
       toggle: () => { mcp?.toggle(); },
       tunnel: mcp?.isTunnelEnabled() ?? false,
       toggleTunnel: () => { mcp?.toggleTunnel(); },
-      copyConfig: () => { mcp?.copyConfig(); },
       regenerateToken: () => { mcp?.regenerateToken(); },
       chooseOutputDir: () => { mcp?.chooseOutputDir(); },
     },

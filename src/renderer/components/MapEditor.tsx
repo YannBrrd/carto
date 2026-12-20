@@ -22,6 +22,7 @@ import { useOSMDataLoader } from '../hooks/useOSMDataLoader';
 import { useOSMOverlay } from '../hooks/useOSMOverlay';
 import { ExportPreviewModal } from './ExportPreviewModal';
 import { CommunesModal } from './CommunesModal';
+import { McpConfigModal } from './McpConfigModal';
 import { initLocalCommunes, maxAgeDays, outdatedCommunes } from '../utils/localCommunes';
 import { useContextRectangle } from '../hooks/useContextRectangle';
 import { useColorEditing } from '../hooks/useColorEditing';
@@ -138,6 +139,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
   const [exportBorderColor, setExportBorderColor] = useState(renderStyle.borderColor);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [communesModalOpen, setCommunesModalOpen] = useState(false);
+  const [mcpConfigOpen, setMcpConfigOpen] = useState(false);
   // Communes kept on disk answer the views they cover, before Overpass; those whose data is
   // older than the age set in their window are named in a warning at startup
   const [outdated, setOutdated] = useState<{ names: string[]; days: number } | null>(null);
@@ -807,6 +809,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
     'export-kml': () => exportAs('kml'),
     'batch-export': () => setBatchModalOpen(true),
     'local-communes': () => setCommunesModalOpen(true),
+    'mcp-config': () => setMcpConfigOpen(true),
     'new-zone': () => { if (!busy && multiZoneState.zones.length < MAX_ZONES) startDrawing(); },
     'simplify-zone': simplifyActiveZone,
     'undo-simplification': undoSimplification,
@@ -1360,6 +1363,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
       {/* Opened from the menu: shown whatever the state of the tools panel */}
       {exportPreview && <ExportPreviewModal svg={exportPreview} onClose={() => setExportPreview(null)} />}
       {communesModalOpen && <CommunesModal onClose={() => setCommunesModalOpen(false)} />}
+      {mcpConfigOpen && <McpConfigModal onClose={() => setMcpConfigOpen(false)} />}
       {batchModalOpen && (
         <BatchExportModal
           style={renderStyle}
