@@ -19,7 +19,6 @@ export interface MenuDeps {
     toggle: () => void;
     tunnel: boolean;
     toggleTunnel: () => void;
-    copyConfig: () => void;
     regenerateToken: () => void;
     chooseOutputDir: () => void;
   };
@@ -74,7 +73,7 @@ export function buildMenuTemplate(state: MenuState, deps: MenuDeps): MenuItemCon
         separator,
         { label: 'Pilotage par IA (MCP)', type: 'checkbox', checked: deps.mcp.enabled, click: deps.mcp.toggle },
         { label: 'Accès par tunnel (ChatGPT web)…', type: 'checkbox', checked: deps.mcp.tunnel, enabled: deps.mcp.enabled, click: deps.mcp.toggleTunnel },
-        { label: 'Copier la configuration MCP', click: deps.mcp.copyConfig },
+        command('Configuration MCP…', 'mcp-config'),
         { label: 'Régénérer le jeton MCP…', click: deps.mcp.regenerateToken },
         { label: 'Dossier des exports IA…', click: deps.mcp.chooseOutputDir },
         ...(mac ? [] : [separator, { role: 'quit', label: 'Quitter' } as MenuItemConstructorOptions]),

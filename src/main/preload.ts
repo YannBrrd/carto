@@ -80,6 +80,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
     reply: (result: unknown) => ipcRenderer.send('mcp-result', result),
     ready: () => ipcRenderer.send('mcp-ready'),
+    config: () => ipcRenderer.invoke('mcp-config'),
     saveOutput: (requested: string, format: string, data: unknown, overwrite: boolean) =>
       ipcRenderer.invoke('mcp-save-output', requested, format, data, overwrite),
   },

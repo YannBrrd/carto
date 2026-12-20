@@ -4,7 +4,7 @@
  * window, the menu commands, and the stdio relay of `carto --mcp`
  */
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import { spawn } from 'child_process';
 import * as path from 'path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -20,7 +20,7 @@ import { promises as fs } from 'fs';
 import { startMcpHttpServer, McpHttpServer } from './httpServer';
 import { loadOrCreateEndpoint, McpEndpoint, newToken, writeEndpoint } from './endpointFile';
 import { saveMcpOutput } from './outputPolicy';
-import { mcpClientConfig } from './clientConfig';
+import { mcpClientConfig, mcpClientConfigItems, McpConfigView } from './clientConfig';
 import { MCP_EXPORT_FORMATS, McpExportFormat } from './protocol';
 
 const PREF_ENABLED = 'mcpEnabled';
@@ -56,7 +56,6 @@ export interface McpController {
   toggle: () => Promise<void>;
   /** Serves for this session, without changing the preference (`carto --mcp` while open) */
   serveForSession: () => Promise<void>;
-  copyConfig: () => Promise<void>;
   regenerateToken: () => Promise<void>;
   /** Asks for the folder the AI clients export into */
   chooseOutputDir: () => Promise<void>;
@@ -100,6 +99,23 @@ export function setupMcp(options: {
       return { success: false, error: 'Export invalide.' };
     }
     return saveMcpOutput(outputDir, requested, format as McpExportFormat, data, overwrite === true);
+  });
+
+  // Fichier › Configuration MCP…: the window shows the elements and copies the one chosen
+  ipcMain.handle('mcp-config', async (event): Promise<McpConfigView | null> => {
+    if (!fromMainWindow(event.sender)) return null;
+    const { port, token } = await loadOrCreateEndpoint(endpointPath());
+    const input = { ...launchCommand(), port, token, tunnel };
+    return {
+      items: mcpClientConfigItems(input),
+      all: mcpClientConfig(input),
+      notes: [
+        ...(enabled ? [] : ['Les clients HTTP demandent d\'activer Fichier › Pilotage par IA (MCP) ; les autres démarrent Carto au besoin.']),
+        ...(tunnel ? ['Tant que le tunnel tourne, quiconque a l\'URL du connecteur pilote Carto : arrêtez-le après usage.'] : []),
+        `Les exports des assistants sont écrits dans ${outputDir}.`,
+        'Le jeton donne le contrôle de Carto : ne le partagez pas.',
+      ],
+    };
   });
 
   const exportJobs = createExportJobs(options.hiddenJobs.run);
@@ -180,20 +196,6 @@ export function setupMcp(options: {
       enabled = true;
       options.onChange();
       await start();
-    },
-
-    async copyConfig() {
-      const { port, token } = await loadOrCreateEndpoint(endpointPath());
-      clipboard.writeText(mcpClientConfig({ ...launchCommand(), port, token, tunnel }));
-      const window = options.getWindow();
-      const message: Electron.MessageBoxOptions = {
-        type: 'info',
-        title: 'Pilotage par IA (MCP)',
-        message: 'Configuration MCP copiée dans le presse-papiers.',
-        detail: `Collez-la dans la configuration de votre client IA (Claude Desktop, Claude Code, Gemini CLI, Cursor...).${enabled ? '' : '\n\nLes clients HTTP demandent d\'activer Fichier › Pilotage par IA (MCP) ; les clients stdio démarrent Carto au besoin.'}\n\nLes exports sont écrits dans ${outputDir}.`,
-      };
-      if (window) await dialog.showMessageBox(window, message);
-      else await dialog.showMessageBox(message);
     },
 
     async regenerateToken() {

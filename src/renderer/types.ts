@@ -307,6 +307,8 @@ declare global {
         reply: (result: unknown) => void;
         /** The command handlers of the window are registered */
         ready: () => void;
+        /** Elements of Fichier › Configuration MCP…, null for another window */
+        config: () => Promise<import('../main/mcp/clientConfig').McpConfigView | null>;
         /** Writes an export into the MCP output folder, without a dialog */
         saveOutput: (
           requested: string,
