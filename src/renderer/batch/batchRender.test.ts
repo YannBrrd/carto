@@ -129,6 +129,21 @@ describe('data of the batch renderer', () => {
     expect(await createBatchRenderer().fetchData(bounds)).toEqual({ data: overpass, source: 'network' });
   });
 
+  it('takes the data of the downloaded communes before the cache and the network, unless a refresh is asked', async () => {
+    const communes = { elements: [{ type: 'node', id: 9, lat: 48.9, lon: 2.2 }] };
+    const local = vi.fn(async () => communes);
+    const cache = fakeCache();
+    expect(await createBatchRenderer({ local, cache }).fetchData(bounds)).toEqual({ data: communes, source: 'commune' });
+    expect(local).toHaveBeenCalledWith(bounds);
+    expect(cache.cacheGet).not.toHaveBeenCalled();
+    expect(fetchFromOverpass).not.toHaveBeenCalled();
+    expect((await createBatchRenderer({ local, refresh: true }).fetchData(bounds)).source).toBe('network');
+  });
+
+  it('downloads the territory the communes do not cover', async () => {
+    expect(await createBatchRenderer({ local: async () => null }).fetchData(bounds)).toEqual({ data: overpass, source: 'network' });
+  });
+
   it('downloads what the cache does not have, and keeps it', async () => {
     const cache = fakeCache();
     const fetched = await createBatchRenderer({ cache }).fetchData(bounds);

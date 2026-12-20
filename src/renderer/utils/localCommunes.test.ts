@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import L from 'leaflet';
 import type { CommuneEntry } from '../../main/communeInfo';
 import {
-  covers, communeOf, downloadCommune, removeCommune, initLocalCommunes, localCommunes, MAX_AREA_DEG2, outdatedCommunes, maxAgeDays, downloadRetry,
+  covers, communeOf, downloadCommune, removeCommune, initLocalCommunes, localCommunes, MAX_AREA_DEG2, outdatedCommunes, maxAgeDays, downloadRetry, localCommuneData,
 } from './localCommunes';
 import { fetchOSMData, clearAllCaches, setLocalSource } from './osmData';
 
@@ -194,6 +194,18 @@ describe('communes on disk', () => {
     await fetchOSMData(view(48.92, 2.15, 48.94, 2.17));
     expect(fetchMock).not.toHaveBeenCalled();
     expect((window as any).electronAPI.communes.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the batch export the data of the bounds a commune covers, nothing for the others or without the store', async () => {
+    await initLocalCommunes();
+    await downloadCommune({ id: 'r75022', name: 'Sartrouville', bbox });
+    fetchMock.mockClear();
+    const data = await localCommuneData(view(48.925, 2.155, 48.935, 2.165));
+    expect(data!.elements.map((element: any) => element.id).sort()).toEqual([1, 10, 2]);
+    expect(await localCommuneData(view(48.95, 2.20, 48.97, 2.24))).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    delete (window as any).electronAPI;
+    expect(await localCommuneData(view(48.925, 2.155, 48.935, 2.165))).toBeNull();
   });
 
   it('asks Overpass for a view that leaves the communes, or once the commune is removed', async () => {

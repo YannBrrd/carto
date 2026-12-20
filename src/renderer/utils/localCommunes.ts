@@ -118,6 +118,19 @@ async function refreshList(): Promise<CommuneEntry[]> {
   return entries;
 }
 
+let listed: Promise<unknown> | null = null;
+
+/**
+ * The data of the bounds from the communes on disk, for the batch export: null when they do not
+ * cover them. Reads the list by itself, the hidden windows of the batch having no editor
+ */
+export async function localCommuneData(bounds: L.LatLngBounds): Promise<{ elements: any[] } | null> {
+  if (!api()) return null;
+  listed ??= refreshList().catch(() => {});
+  await listed;
+  return localData(bounds).catch(() => null);
+}
+
 /** Reads the list of the communes on disk and answers the views they cover from now on */
 export async function initLocalCommunes(): Promise<CommuneEntry[]> {
   if (!api()) return [];

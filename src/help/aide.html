@@ -172,7 +172,7 @@
       <ol>
         <li>Choisissez le <span class="menu">Dossier des KML (sous-dossiers compris)</span> et le <span class="menu">Dossier de sortie (même arborescence)</span>.</li>
         <li>Cochez les <span class="menu">Formats</span>.</li>
-        <li>Choisissez les <span class="menu">Données</span> : téléchargées (gardées 30 jours en cache, sauf si vous demandez de les retélécharger) ou un fichier OSM <code>.osm.pbf</code>, par exemple un extrait Geofabrik.</li>
+        <li>Choisissez les <span class="menu">Données</span> : téléchargées (gardées 30 jours en cache, sauf si vous demandez de les retélécharger ; un territoire que vos <a href="#donnees">communes hors-ligne</a> couvrent en entier est lu sur le disque, sans téléchargement) ou un fichier OSM <code>.osm.pbf</code>, par exemple un extrait Geofabrik.</li>
         <li><span class="menu">Lancer</span>.</li>
       </ol>
       <p>Chaque territoire est mis en page sur une feuille A4, ou A3 s’il n’y est pas lisible, à 300 dpi. Les territoires déjà exportés sont sautés, sauf si vous cochez <span class="menu">Réexporter les territoires déjà exportés</span> : un lot interrompu reprend donc là où il s’était arrêté. Un fichier <code>rapport.csv</code> dans le dossier de sortie donne le résultat de chaque territoire.</p>
@@ -279,7 +279,7 @@
 
       <h3>Version 2.5</h3>
       <ul>
-        <li><strong>Communes hors-ligne</strong> : <span class="menu">Fichier › Communes hors-ligne…</span> garde sur votre ordinateur les données des communes où vous travaillez, avec leur date et un bouton pour les actualiser. Les communes sont proposées pendant la frappe, par nom ou code postal, et Carto prévient au lancement quand les données ont vieilli. La carte ne dépend plus des serveurs dans ces communes.</li>
+        <li><strong>Communes hors-ligne</strong> : <span class="menu">Fichier › Communes hors-ligne…</span> garde sur votre ordinateur les données des communes où vous travaillez, avec leur date et un bouton pour les actualiser. Les communes sont proposées pendant la frappe, par nom ou code postal, et Carto prévient au lancement quand les données ont vieilli. La carte, l’export et l’export par lot ne dépendent plus des serveurs dans ces communes.</li>
         <li><strong>Police</strong> : les boutons et les champs utilisent la même police que le reste de l’application.</li>
         <li><strong>Aperçu avant export</strong> : <span class="menu">Affichage › Aperçu avant export…</span> montre l’image exacte qui sera enregistrée, avant de choisir un fichier.</li>
       </ul>
