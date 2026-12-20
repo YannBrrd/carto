@@ -10,7 +10,7 @@ Application de bureau multiplateforme pour l'édition de cartes interactives ave
 
 - **Multi-zones (jusqu'à 5)** : Dessinez plusieurs zones, les chevauchements sont fusionnés automatiquement
 - **Sélection de zone polygonale** : Dessinez des zones, ajustez les points, arrondissez les angles
-- **Aperçu fidèle** : La carte affiche les éléments exactement comme l'export (mêmes éléments, même ordre, mêmes couleurs, largeurs et pointillés)
+- **Aperçu fidèle** : La carte de travail dessine les mêmes éléments que l'export (même ordre, mêmes couleurs, largeurs et pointillés), et l'aperçu avant export montre l'image exacte qui sera enregistrée, noms de rues compris
 - **Export multi-format** : SVG (vectoriel), PNG et JPEG (image), PDF géoréférencé (GeoPDF) et KML des zones
 - **Export par lot** : Tous les KML d'un dossier et de ses sous-dossiers, un territoire par fichier, en PDF, PNG, JPEG ou SVG sur page A4 ou A3, depuis l'application ou en ligne de commande
 - **Thèmes** : Maps (palette mesurée sur Google Maps), OpenStreetMap, ou vos propres presets

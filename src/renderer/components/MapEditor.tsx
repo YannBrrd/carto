@@ -20,6 +20,7 @@ import { useExport, ExportOptions, ExportFormat } from '../hooks/useExport';
 import { BatchExportModal } from './BatchExportModal';
 import { useOSMDataLoader } from '../hooks/useOSMDataLoader';
 import { useOSMOverlay } from '../hooks/useOSMOverlay';
+import { ExportPreviewModal } from './ExportPreviewModal';
 import { useContextRectangle } from '../hooks/useContextRectangle';
 import { useColorEditing } from '../hooks/useColorEditing';
 import { usePolygonDrawing } from '../hooks/usePolygonDrawing';
@@ -322,6 +323,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
     lastExportedFile,
     setExportFormat,
     handleExport,
+    previewSvg,
   } = useExport(map, multiZoneState, activeStyle, exportOptions, colorOverrides, useOfflineMode, setStatusMessage);
 
   // --- END EXTRACTED HOOKS ---
@@ -768,7 +770,22 @@ const MapEditor: React.FC<MapEditorProps> = ({
     handleExport(format);
   };
   const busy = isDrawing || isExporting;
+  // The SVG of the export, shown as it is: what the export will be, to the pixel
+  const [exportPreview, setExportPreview] = useState<string | null>(null);
+  const openExportPreview = async () => {
+    if (busy) return;
+    setStatusMessage('Préparation de l\'aperçu...');
+    try {
+      const svg = await previewSvg();
+      if (!svg) return;
+      setExportPreview(svg);
+      setStatusMessage('');
+    } catch (error) {
+      setStatusMessage(`Erreur: ${error instanceof Error ? error.message : 'aperçu impossible'}`);
+    }
+  };
   useMenuActions({
+    'preview-export': openExportPreview,
     'open-kml': () => { if (!busy) handleOpenKml(); },
     'export-svg': () => exportAs('svg'),
     'export-png': () => exportAs('png'),
@@ -1209,6 +1226,14 @@ const MapEditor: React.FC<MapEditorProps> = ({
                 {isExporting ? 'Export...' : 'Exporter'}
               </button>
             </div>
+            <button
+              onClick={openExportPreview}
+              disabled={multiZoneState.zones.length === 0 || busy}
+              title="Montre l'image exacte que l'export enregistrera"
+              style={{ width: '100%', marginTop: '8px' }}
+            >
+              Aperçu avant export
+            </button>
 
             {exportFormat !== 'kml' && (
               <label
@@ -1303,6 +1328,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
       )}
 
       {/* Opened from the menu: shown whatever the state of the tools panel */}
+      {exportPreview && <ExportPreviewModal svg={exportPreview} onClose={() => setExportPreview(null)} />}
       {batchModalOpen && (
         <BatchExportModal
           style={renderStyle}

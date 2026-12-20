@@ -95,6 +95,7 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 - Color overrides are keyed by way id, or by minus the relation id for multipolygons. An override recolors the fill and derives the outline or casing (`resolveStrokeColor`).
 - Only features with an `editCategory` (`editCategoryOf`) are interactive; a click on them stops propagation only when `onElementClick` returns `true`, so polygon drawing still gets the clicks.
 - Styles are sanitized at every entry point with `sanitizeStyle` (`colors.ts`): ruleset conversion, saved preset migration and `generateSVG`. Colors become six-digit hex (`normalizeColor` reads hex, `rgb()`, `hsl()` and named colors), so nothing but colors reaches the SVG `<style>` block.
+- The preview before export (`ExportPreviewModal`) shows the export SVG itself; the differences below are those of the working map.
 - Known by-design differences: the preview has no road or area labels (the CARTO label tiles provide them; house numbers only in offline mode), building shadows exist only in the export, and the preview shows the exterior veil but not the grayscale filter.
 
 ## Key Files
@@ -121,6 +122,7 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/renderer/utils/basemap.ts` | CARTO tile URLs with the user's API key (`cartoTileUrl`) |
 | `src/renderer/utils/kml.ts` | KML 2.2 export of the zones (counterclockwise closed rings, border color) |
 | `src/renderer/utils/kmlReader.ts` | Territory KML → zones (`readTerritoryKml`, batch export and KML import of the editor): every polygon is a zone; a file with no polygon, more than `MAX_ZONES`, invalid coordinates, a degenerate polygon or holes is rejected as a whole, with a reason code and a French message |
+| `src/renderer/components/ExportPreviewModal.tsx` | Preview before export (Affichage › Aperçu avant export…, `preview-export`): the SVG every map export is made from (`previewSvg`, `useExport.ts`), shown alone, fitted or at its own size |
 | `src/renderer/components/BatchExportModal.tsx` | Batch export window: folders (remembered), formats, overwrite, progress, cancel, report, profile saved for the command line |
 | `src/renderer/utils/rasterExport.ts` | SVG to canvas, PNG/JPEG/GeoPDF encodings and the size limit search (`bestUnderLimit`, `encodePngUnderLimit`), shared by `useExport` and the batch. The PNG search measures reductions of the full-scale image and draws the SVG again only at the scale kept: reductions are faster but soften small labels, so they are never saved |
 | `src/renderer/batch/batchRunner.ts` | `runBatch` (skip done, one retry of the data after a pause, 2 s between downloads, cancel), `outputPath`, `reportCsv`, `summarizeBatch` |
