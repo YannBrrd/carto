@@ -52,7 +52,13 @@ macOS 12 (Monterey) ou plus récent est requis.
 
 **Windows** : Au premier lancement, Windows Defender peut afficher un avertissement. Cliquez sur "Plus d'infos" → "Exécuter quand même".
 
-**macOS** : Si macOS bloque l'app, allez dans Préférences Système → Sécurité et confidentialité → "Ouvrir quand même".
+**macOS** : L'application n'est pas notariée par Apple. Après l'avoir glissée dans Applications, retirez l'attribut de quarantaine dans le Terminal, puis lancez-la :
+
+```bash
+xattr -cr /Applications/Carto.app
+```
+
+Sans cette commande, macOS affiche « Carto est endommagé » ou « développeur non identifié ». À refaire après chaque mise à jour téléchargée. Autre possibilité : Réglages Système → Confidentialité et sécurité → "Ouvrir quand même".
 
 **Linux** :
 ```bash
@@ -421,7 +427,7 @@ L'application n'est pas signée numériquement. Cliquez sur "Plus d'infos" → "
 xattr -cr /Applications/Carto.app
 ```
 
-Ou : Préférences Système → Sécurité → "Ouvrir quand même"
+Message « Carto est endommagé » ou « développeur non identifié » : l'application n'est pas notariée et macOS la met en quarantaine au téléchargement. La commande ci-dessus retire cette quarantaine. Ou : Réglages Système → Confidentialité et sécurité → "Ouvrir quand même"
 
 ---
 

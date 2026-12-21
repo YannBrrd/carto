@@ -111,7 +111,8 @@
       ],
       "icon": "src/icon/icon.png",
       "category": "public.app-category.graphics-design",
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "extraResources": [
       {
