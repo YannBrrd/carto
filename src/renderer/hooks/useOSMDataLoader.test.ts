@@ -42,7 +42,7 @@ describe('useOSMDataLoader', () => {
     await waitFor(() => expect(hook.result.current.osmData).toBe(online));
 
     // The user loads a file, then the app switches to offline mode
-    setOfflineData(offline, null);
+    setOfflineData(offline);
     hook.rerender({ offlineMode: true });
 
     // The file answers with what the view shows
@@ -51,7 +51,7 @@ describe('useOSMDataLoader', () => {
   });
 
   it('asks to zoom in below zoom 15 in offline mode too', async () => {
-    setOfflineData({ elements: [{ type: 'node', id: 2, lat: 48.855, lon: 2.351 }] }, null);
+    setOfflineData({ elements: [{ type: 'node', id: 2, lat: 48.855, lon: 2.351 }] });
     const status = vi.fn();
     const map = fakeMap(paris, 12);
     const hook = renderHook(() => useOSMDataLoader(map as unknown as L.Map, true, status));

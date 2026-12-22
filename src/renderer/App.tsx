@@ -298,8 +298,9 @@ const App: React.FC = () => {
     if (!window.electronAPI) return;
     try {
       setIsDownloading(true);
-      await window.electronAPI.downloadUpdate();
-      // Wait for download-progress and update-downloaded events
+      const { openedInBrowser } = await window.electronAPI.downloadUpdate();
+      if (openedInBrowser) setIsDownloading(false);
+      // Otherwise wait for download-progress and update-downloaded events
     } catch (error) {
       console.error('Download error:', error);
       setIsDownloading(false);

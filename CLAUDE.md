@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Carto is a cross-platform Electron desktop application for interactive map editing. Users draw up to 5 polygonal zones on OpenStreetMap (or let an AI client do it through MCP), style the map (presets, a style editor or Maperitive-like rulesets), recolor individual features, and export SVG, PNG, JPEG or georeferenced PDF (GeoPDF) files, or the zones as KML. The map preview is WYSIWYG: it draws the same features, in the same order and style, as the SVG export.
 
-**Tech Stack:** Electron 39 + React 18 + TypeScript + Leaflet (canvas renderer) + Overpass API + Vitest
+**Tech Stack:** Electron 45 + React 18 + TypeScript + Leaflet (canvas renderer) + Overpass API + Vitest
 
 ## Build and Test Commands
 
@@ -28,7 +28,7 @@ npm test             # Run the Vitest suite once (jsdom)
 npm run test:watch   # Vitest in watch mode
 ```
 
-Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsconfig.main.json` when the main process changed) and `npm run build`.
+Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsconfig.main.json` when the main process changed) and `npm run build`. `ci.yml` runs them on every pull request, and before a release (`build.yml`). The build is a production one except with `--watch` (`npm run dev`).
 
 ## Architecture
 
@@ -58,17 +58,21 @@ Before pushing, run `npm test`, `npx tsc --noEmit -p tsconfig.json` (and `-p tsc
 - Exports of AI clients: `handleExport(format, target)` writes through `mcp-save-output` into `Documents/Carto MCP` (preference `mcpOutputDir`), relative paths only, extension of the format, an existing file only with `overwrite` (`outputPolicy.ts`)
 - Exports without the user's window (`exportTools.ts`): `carto_render_territory` (one territory, waits up to 50 s) and `carto_batch_export` (a KML folder, returns at once) run the batch of the command line in a hidden window, with the last batch profile (its style, or the saved preset `styleId` names: `presetStyle`, `presetStore.ts`), into the output folder; `carto_export_status` and `carto_export_cancel` follow them (`exportJobs.ts`, one job at a time). The hidden windows of the command line and of these jobs share `hiddenJobs.ts` (`batch-cli-job`, `-log`, `-progress`, `-done`, routed by sender); a territory job carries its zones instead of an input folder (`CliJob.territory`) and writes no report
 - Recoloring and style (`tools.ts`): `carto_find_features` and `carto_recolor` work on the editable features of the loaded data (`findFeatures`, `featureQuery.ts`; overrides keep the zone of the feature), `carto_reset_colors`; `carto_get_style`, `carto_set_style` (a partial `RenderStyle`, `applyStylePatch`, `stylePatch.ts`: unknown fields, wrong types, colors and line styles refuse the whole patch) and `carto_save_style` act on the working style as the style editor does. Resources `carto://state` and `carto://style`
-- Tunnel access (ChatGPT on the web), Fichier › Accès par tunnel (ChatGPT web)… (preference `mcpTunnel`, warning first): `POST /mcp/<token>` from any host, still without `Origin` (`tunnelPath`, `httpGuard.ts`); the configuration window then gives the tunnel elements
+- Tunnel access (ChatGPT on the web), Fichier › Accès par tunnel (ChatGPT web)… (warning first, never saved: off at the next start): `POST /mcp/<token>` from any host, still without `Origin` (`tunnelPath`, `httpGuard.ts`); the configuration window then gives the tunnel elements
+- Files and folders given by AI clients must be on a local or mapped drive (`isLocalAbsolutePath`): Windows sends the session credentials to the server of a network path
 - On Windows the relay starts the application through PowerShell `Start-Process` (`appLauncher`): a direct child would inherit the client's stderr pipe (Electron leaves an inheritable handle) and keep it open while the application runs
 - Fichier › Configuration MCP… (`mcp-config`, `McpConfigModal` in `MapEditor`) shows the client declarations element by element, each with its copy button (`mcpClientConfigItems`, `clientConfig.ts`, asked through the `mcp-config` IPC); the portable Windows build is named by `PORTABLE_EXECUTABLE_FILE`. Fichier › Dossier des exports IA… sets `mcpOutputDir`
 - Window instances request the single instance lock: one started with `--mcp-serve` while the application is open quits, and the open one serves for the session (`second-instance`, `serveForSession`); any other start still opens a window
 
 **IPC Pattern:**
-- Main process exposes `save-svg`, `save-png`, `save-jpeg`, `save-pdf`, `save-pdf-buffer`, `save-kml`, `save-kml-beside`, `open-osm-file`, `open-kml-file`, `read-osm-file` (the file of last time, at startup) and update handlers in `main.ts`, the `batch-*` handlers in `batchMain.ts`, and `mcp-result`, `mcp-ready`, `mcp-save-output`, `mcp-config` in `mcp/mcpMain.ts` (`window.electronAPI.batch`: relative paths with `/`, never outside the chosen folders)
+- Main process exposes `save-svg`, `save-png`, `save-jpeg`, `save-pdf-buffer`, `save-kml`, `save-kml-beside`, `open-osm-file`, `open-kml-file`, `read-osm-file` (the file of last time, at startup) and update handlers in `main.ts`, the `batch-*` handlers in `batchMain.ts`, and `mcp-result`, `mcp-ready`, `mcp-save-output`, `mcp-config` in `mcp/mcpMain.ts` (`window.electronAPI.batch`: relative paths with `/`, never outside the chosen folders)
 - Preload script (`preload.ts`) creates the `window.electronAPI` bridge
 - Renderer calls e.g. `window.electronAPI.saveSvg()` for file operations
 - Window interface extended in `types.ts`
 - Application menu (`appMenu.ts`, `buildMenuTemplate`): renderer commands go to the renderer (`menu-action`, `MENU_ACTIONS` in `menuActions.ts`, shared by both processes), which sends back what can be done and what is checked (`menu-state`, checked with `parseMenuState`) so the menu greys out the rest; `MapEditor`, `App` and `StyleSelector` handle their commands with `useMenuActions` and each sends its own part of the state with `useMenuState`, merged by the main process (`useAppMenu.ts`). Commands live in the menu, not in the panels: display options (POI, compass) and the offline mode are checkbox items, saving a style under a name and deleting it are in the Style menu; the panels keep the style list, address search, new zone, color editing and the export settings (all street names included: it changes the export only). Escape cancels the zone being drawn. Help, updates and about stay in the main process. Page reload and developer tools are in the menu in development only (a reload loses the zones). On macOS (`platform: 'darwin'`): application menu first (about, updates, services, hide, quit), a Fenêtre menu, the Aide menu has the help role and Cmd+? instead of F1
+- Closing the window, or restarting for an update, asks first when zones are drawn (`closeGuard.ts`, from `hasZones` of the menu state): zones are saved nowhere
+- Updates: macOS refuses to install unsigned ones, so `download-update` opens the release page there (`openedInBrowser`)
+- A new network service must be added to `contentSecurityPolicy.ts` and to the `confidentialite` section of the help
 - Help (`src/help/aide.html`, F1): one French HTML page shipped with the application, opened in its own window, no network. `help.test.ts` fails when a menu command or shortcut is not documented in it. Its `nouveautes` section lists the changes of each version (Aide › Nouveautés opens it, `openHelp(section)`): add the next version there with its changes. The update banner shows the notes of the GitHub release as plain text (`releaseNotesText`, `releaseNotes.ts`), so write them in the release
 
 ## Rendering Parity (WYSIWYG)
@@ -152,6 +156,8 @@ The map overlay and the SVG export must stay identical. Both renderers only cons
 | `src/renderer/hooks/useAppMenu.ts` | Menu commands handled by a component (`useMenuActions`) and state sent to the menu (`useMenuState`) |
 | `src/help/aide.html` | Help page (French) |
 | `src/main/navigation.ts` | In-window navigation decision (`navigationAction`); https check in `externalLinks.ts` (`isExternalWebUrl`) |
+| `src/main/contentSecurityPolicy.ts` | Servers the renderer may reach; tested against `OVERPASS_SERVERS` |
+| `src/main/closeGuard.ts` | Confirmation before losing the zones (`confirmLosingZones`) |
 | `src/main/apiUserAgent.ts` | User-Agent sent to Overpass and Nominatim (`IDENTIFIED_API_URLS`) |
 | `src/main/batchMain.ts` | Batch IPC handlers, command line run (hidden window, logs, exit code) |
 | `src/main/batchFiles.ts` | KML listing of a tree, atomic output writes, paths confined to their root (`resolveInside`) |

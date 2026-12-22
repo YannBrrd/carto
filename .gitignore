@@ -37,6 +37,9 @@ electron-builder.yml
 Thumbs.db
 desktop.ini
 
+# Claude Code permissions of one machine
+.claude/settings.local.json
+
 # Environment variables
 .env
 .env.local

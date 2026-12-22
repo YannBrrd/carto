@@ -7,7 +7,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   build-windows:
+    needs: test
     runs-on: windows-latest
     permissions:
       contents: write
@@ -48,6 +54,7 @@ jobs:
           retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 1 || 7 }}
 
   build-macos-arm:
+    needs: test
     runs-on: macos-latest
     permissions:
       contents: write
@@ -88,6 +95,7 @@ jobs:
           retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 1 || 7 }}
 
   build-macos-intel:
+    needs: test
     runs-on: macos-15-intel
     permissions:
       contents: write
@@ -128,6 +136,7 @@ jobs:
           retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 1 || 7 }}
 
   build-linux:
+    needs: test
     runs-on: ubuntu-22.04
     permissions:
       contents: write

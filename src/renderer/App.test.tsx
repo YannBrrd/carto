@@ -108,6 +108,17 @@ describe('App update banner', () => {
     expect(queryByText(/Menu Aide/)).toBeNull();
   });
 
+  it('gives the download back when the new version opens in the browser (macOS)', async () => {
+    stubElectron({ version: '9.0.0' });
+    (window as any).electronAPI.downloadUpdate = vi.fn(async () => ({ success: true, openedInBrowser: true }));
+    const { findByText, getByText, queryByText } = render(<App />);
+    await settle();
+    await findByText('Nouvelle version disponible : 9.0.0');
+    await act(async () => getByText('Télécharger').click());
+    expect(queryByText(/Téléchargement en cours/)).toBeNull();
+    expect(getByText('Télécharger')).toBeTruthy();
+  });
+
   it('offers no notes when the release has none', async () => {
     stubElectron({ version: '9.0.0', releaseNotes: '' });
     const { findByText, queryByText } = render(<App />);

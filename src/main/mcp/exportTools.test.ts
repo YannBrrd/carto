@@ -81,6 +81,15 @@ describe('Carto MCP export tools', () => {
     expect(payloads).toHaveLength(0);
   });
 
+  it('refuses network paths before touching them', async () => {
+    const kindOf = vi.fn(async (file: string) => (file.endsWith('.pbf') ? 'file' as const : 'directory' as const));
+    const { call, payloads } = await connect({ kindOf });
+    expect((await call('carto_render_territory', { bbox, path: 'a', osmPath: '//evil.example/share/a.osm.pbf' })).isError).toBe(true);
+    expect((await call('carto_batch_export', { input: '//evil.example/share', output: 'a' })).isError).toBe(true);
+    expect(kindOf).not.toHaveBeenCalled();
+    expect(payloads).toHaveLength(0);
+  });
+
   it('starts a batch into a folder of the output folder and returns at once', async () => {
     const { call, payloads } = await connect();
     const osmPath = abs('data', 'idf.osm.pbf');

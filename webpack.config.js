@@ -5,8 +5,9 @@ const { readEnvFile, buildVariable } = require('./scripts/buildEnv');
 
 const envFile = readEnvFile(path.join(__dirname, '.env'));
 
-module.exports = {
-  mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
+// Production build, except for the watch mode of `npm run dev`
+module.exports = (_env, argv) => ({
+  mode: argv.watch ? 'development' : 'production',
   entry: './src/renderer/index.tsx',
   target: 'electron-renderer',
   devtool: 'source-map',
@@ -24,6 +25,10 @@ module.exports = {
       {
         test: /\.(woff|woff2|ttf|eot)$/,
         type: 'asset/inline', // Embed fonts as data URLs (base64)
+      },
+      {
+        test: /\.png$/, // Images of the Leaflet styles
+        type: 'asset/inline',
       },
     ],
   },
@@ -43,4 +48,4 @@ module.exports = {
       template: './src/renderer/index.html',
     }),
   ],
-};
+});

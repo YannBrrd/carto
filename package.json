@@ -1,6 +1,6 @@
 {
   "name": "carto",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Interactive map editor with OSM data and SVG export",
   "main": "dist/main/main.js",
   "scripts": {
@@ -33,7 +33,7 @@
     "@types/react-dom": "^18.2.17",
     "concurrently": "^8.2.2",
     "css-loader": "^6.8.1",
-    "electron": "^42.11.16",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.1",
     "html-webpack-plugin": "^5.5.4",
     "jsdom": "^26.1.0",

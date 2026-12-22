@@ -11,7 +11,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { resolveInside } from '../batchFiles';
 import { describeJob, ExportJobs } from './exportJobs';
 import { outputRelativePath } from './outputPolicy';
-import { readZoneSource, run, zoneSourceSchema } from './tools';
+import { isLocalAbsolutePath, readZoneSource, run, zoneSourceSchema } from './tools';
 
 export const BATCH_FORMATS = ['svg', 'png', 'jpeg', 'pdf'] as const;
 
@@ -53,8 +53,8 @@ export function registerExportTools(server: McpServer, deps: ExportToolDeps): vo
 
   const osmFile = async (osmPath?: string) => {
     if (osmPath === undefined) return undefined;
-    if (!path.isAbsolute(osmPath) || !/\.pbf$/i.test(osmPath) || await kindOf(osmPath) !== 'file') {
-      throw new Error('osmPath doit être le chemin absolu d\'un fichier .osm.pbf existant.');
+    if (!isLocalAbsolutePath(osmPath) || !/\.pbf$/i.test(osmPath) || await kindOf(osmPath) !== 'file') {
+      throw new Error('osmPath doit être le chemin absolu d\'un fichier .osm.pbf existant, hors chemin réseau.');
     }
     return osmPath;
   };
@@ -98,8 +98,8 @@ export function registerExportTools(server: McpServer, deps: ExportToolDeps): vo
     },
     annotations: { openWorldHint: true },
   }, args => run(async () => {
-    if (!path.isAbsolute(args.input) || await kindOf(args.input) !== 'directory') {
-      throw new Error('input doit être le chemin absolu d\'un dossier existant.');
+    if (!isLocalAbsolutePath(args.input) || await kindOf(args.input) !== 'directory') {
+      throw new Error('input doit être le chemin absolu d\'un dossier existant, hors chemin réseau.');
     }
     const output = resolveInside(deps.outputDir(), args.output.trim().replace(/\\/g, '/').replace(/\/+$/, ''));
     const job = deps.jobs.start('batch', {

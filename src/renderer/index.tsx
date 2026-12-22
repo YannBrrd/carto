@@ -2,6 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { runCliBatch } from './batch/cliBatch';
+// Before the styles of the app, which override it
+import 'leaflet/dist/leaflet.css';
 import './styles.css';
 
 // Load fonts locally for offline support and consistent rendering

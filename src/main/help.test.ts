@@ -4,6 +4,7 @@ import * as path from 'path';
 import type { MenuItemConstructorOptions } from 'electron';
 import { buildMenuTemplate } from './appMenu';
 import { INITIAL_MENU_STATE } from './menuActions';
+import { OVERPASS_SERVERS } from '../renderer/utils/osmData';
 
 const html = readFileSync(path.join(__dirname, '../help/aide.html'), 'utf-8');
 const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -41,6 +42,13 @@ describe('help page', () => {
 
   it('documents the application menu and the help shortcut of macOS', () => {
     for (const label of ['Masquer Carto', 'Quitter Carto', 'Cmd+?']) expect(text, label).toContain(label);
+  });
+
+  it('tells which services receive data', () => {
+    const privacy = doc.getElementById('confidentialite')?.textContent ?? '';
+    for (const server of [...OVERPASS_SERVERS, 'https://nominatim.openstreetmap.org', 'https://geo.api.gouv.fr']) {
+      expect(privacy).toContain(new URL(server).hostname);
+    }
   });
 
   it('loads nothing from the network: the help works offline', () => {

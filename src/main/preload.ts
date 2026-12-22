@@ -9,8 +9,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('save-kml-beside', kmlContent, mapPath),
   savePng: (pngDataUrl: string, filename: string) =>
     ipcRenderer.invoke('save-png', pngDataUrl, filename),
-  savePdf: (pdfDataUrl: string, filename: string) =>
-    ipcRenderer.invoke('save-pdf', pdfDataUrl, filename),
   savePdfBuffer: (buffer: ArrayBuffer, filename: string) =>
     ipcRenderer.invoke('save-pdf-buffer', buffer, filename),
   saveJpeg: (jpegDataUrl: string, filename: string) =>

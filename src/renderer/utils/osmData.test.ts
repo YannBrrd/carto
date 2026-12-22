@@ -190,7 +190,7 @@ describe('fetchOSMData in offline mode', () => {
   afterEach(() => { clearAllCaches(); });
 
   it('returns the ways of the view with their nodes, not the rest of the file', async () => {
-    setOfflineData(file(), null);
+    setOfflineData(file());
     const data = await fetchOSMData(paris, true);
     expect(ids(data)).toContain(100);
     expect(ids(data)).toEqual(expect.arrayContaining([1, 2]));
@@ -199,20 +199,20 @@ describe('fetchOSMData in offline mode', () => {
   });
 
   it('keeps a multipolygon complete when one of its members is in view', async () => {
-    setOfflineData(file(), null);
+    setOfflineData(file());
     const data = await fetchOSMData(paris, true);
     expect(ids(data)).toEqual(expect.arrayContaining([300, 101, 102, 103, 3, 4, 5]));
   });
 
   it('keeps the POI nodes and house numbers of the view only', async () => {
-    setOfflineData(file(), null);
+    setOfflineData(file());
     const data = await fetchOSMData(paris, true);
     expect(ids(data)).toEqual(expect.arrayContaining([6, 7]));
     expect(ids(data)).not.toContain(10);
   });
 
   it('answers a view inside the last one with the same data set', async () => {
-    setOfflineData(file(), null);
+    setOfflineData(file());
     const first = await fetchOSMData(paris, true);
     const inside = L.latLngBounds([48.8545, 2.3495], [48.856, 2.352]);
     expect(await fetchOSMData(inside, true)).toBe(first);
@@ -221,9 +221,9 @@ describe('fetchOSMData in offline mode', () => {
   });
 
   it('forgets the views of the previous file', async () => {
-    setOfflineData(file(), null);
+    setOfflineData(file());
     const first = await fetchOSMData(paris, true);
-    setOfflineData({ elements: [{ type: 'node', id: 1, lat: 48.855, lon: 2.350, tags: { amenity: 'cafe' } }] }, null);
+    setOfflineData({ elements: [{ type: 'node', id: 1, lat: 48.855, lon: 2.350, tags: { amenity: 'cafe' } }] });
     const data = await fetchOSMData(paris, true);
     expect(data).not.toBe(first);
     expect(ids(data)).toEqual([1]);
