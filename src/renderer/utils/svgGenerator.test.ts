@@ -737,4 +737,13 @@ describe('generateSVG house numbers', () => {
     expect(generateSVG(withNumber, [zone], null, baseStyle(), map, options)).toContain('class="housenumber"');
     expect(generateSVG(withNumber, [zone], null, baseStyle(), map, { ...options, showHouseNumbers: false })).not.toContain('class="housenumber"');
   });
+
+  it('leaves out the house numbers under a street name, and keeps those just beside it', () => {
+    // 1 m is about 0.9 preview pixel here: the name of the street runs along latitude 48.856
+    const at = (id: number, lat: number, number: string) => ({ type: 'node', id, lat, lon: 2.353, tags: { 'addr:housenumber': number } });
+    const svg = generateSVG({ elements: [...osmData.elements, at(7, 48.85602, '12'), at(8, 48.8563, '14')] }, [zone], null, baseStyle(), map);
+    expect(svg).toContain('Rue de Rivoli</textPath>');
+    expect(svg).not.toMatch(/class="housenumber"[^>]*>12</);
+    expect(svg).toMatch(/class="housenumber"[^>]*>14</);
+  });
 });

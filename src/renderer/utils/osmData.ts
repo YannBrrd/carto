@@ -17,7 +17,6 @@ interface OSMCache {
 
 let osmCache: OSMCache | null = null;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-const MAX_CACHE_ELEMENTS = 50000; // Don't cache very large responses to prevent memory issues
 
 // Data kept on disk (downloaded communes), asked before Overpass: null when it does not cover the bounds
 export type LocalSource = (bounds: L.LatLngBounds) => Promise<{ elements: any[] } | null>;
@@ -289,18 +288,11 @@ export async function fetchOSMData(bounds: L.LatLngBounds, useOffline: boolean =
 
   const data = await fetchFromOverpass(query);
 
-  // Cache the data (but skip caching for very large responses to prevent memory issues)
-  const elementCount = data.elements?.length || 0;
-  if (elementCount <= MAX_CACHE_ELEMENTS) {
-    osmCache = {
-      bounds: expandedBounds,
-      data: data,
-      timestamp: Date.now(),
-    };
-  } else {
-    // Clear any existing cache to free memory when dealing with large areas
-    osmCache = null;
-  }
+  osmCache = {
+    bounds: expandedBounds,
+    data: data,
+    timestamp: Date.now(),
+  };
 
   return data;
 }

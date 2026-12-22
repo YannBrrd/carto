@@ -230,6 +230,26 @@ describe('communes on disk', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers a small move with the same data set, until the commune is refreshed', async () => {
+    await initLocalCommunes();
+    await downloadCommune({ id: 'r75022', name: 'Sartrouville', bbox });
+    const first = await fetchOSMData(view(48.925, 2.155, 48.935, 2.165));
+    expect(await fetchOSMData(view(48.926, 2.156, 48.936, 2.166))).toBe(first);
+    await downloadCommune({ id: 'r75022', name: 'Sartrouville', bbox });
+    expect(await fetchOSMData(view(48.925, 2.155, 48.935, 2.165))).not.toBe(first);
+  });
+
+  it('reads the neighbouring commune a small move enters', async () => {
+    await initLocalCommunes();
+    await downloadCommune({ id: 'r1', name: 'Ouest', bbox: box(48.90, 2.10, 48.96, 2.16) });
+    const cafe = { type: 'node', id: 3, lat: 48.93, lon: 2.1605, tags: { amenity: 'cafe' } };
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ elements: [cafe] })));
+    await downloadCommune({ id: 'r2', name: 'Est', bbox: box(48.90, 2.16, 48.96, 2.22) });
+    await fetchOSMData(view(48.925, 2.149, 48.935, 2.159));
+    const data = await fetchOSMData(view(48.925, 2.151, 48.935, 2.161));
+    expect(data.elements.map((element: any) => element.id)).toContain(3);
+  });
+
   it('falls back on Overpass when the file of a commune cannot be read', async () => {
     await initLocalCommunes();
     await downloadCommune({ id: 'r75022', name: 'Sartrouville', bbox });

@@ -74,6 +74,9 @@ let entries: CommuneEntry[] = [];
 // Data of the communes a view needed, read from disk once per session
 const indexes = new Map<string, Promise<OfflineIndex | null>>();
 
+// Last view answered: a view inside it gets the same data set, so nothing is rebuilt
+let lastView: { bounds: L.LatLngBounds; communes: CommuneEntry[]; data: { elements: any[] } } | null = null;
+
 export const localCommunes = (): CommuneEntry[] => entries;
 
 function indexOf(id: string): Promise<OfflineIndex | null> {
@@ -94,6 +97,9 @@ async function localData(bounds: L.LatLngBounds): Promise<{ elements: any[] } | 
   const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
   const touched = entries.filter(entry => overlaps(entry.bbox, view));
   if (touched.length === 0 || !covers(view, touched.map(entry => entry.bbox))) return null;
+  // The margin of the last view may enter a commune that was not read for it
+  if (lastView?.bounds.contains(bounds) && touched.every(entry => lastView!.communes.includes(entry))) return lastView.data;
+  const listAsked = entries;
   const wider = expandBounds(bounds);
   const parts: { elements: any[] }[] = [];
   for (const entry of touched) {
@@ -101,17 +107,20 @@ async function localData(bounds: L.LatLngBounds): Promise<{ elements: any[] } | 
     if (!index) return null;
     parts.push(offlineDataInBounds(index, wider));
   }
-  if (parts.length === 1) return parts[0];
   // Neighbouring communes share the elements of their common margin
   const seen = new Set<string>();
-  return { elements: parts.flatMap(part => part.elements).filter(element => {
+  const data = parts.length === 1 ? parts[0] : { elements: parts.flatMap(part => part.elements).filter(element => {
     const key = element.type[0] + element.id;
     return seen.has(key) ? false : (seen.add(key), true);
   }) };
+  // A commune refreshed or removed meanwhile makes this data out of date
+  if (entries === listAsked) lastView = { bounds: wider, communes: touched, data };
+  return data;
 }
 
 async function refreshList(): Promise<CommuneEntry[]> {
   entries = await api()?.list() ?? [];
+  lastView = null;
   for (const id of [...indexes.keys()]) {
     if (!entries.some(entry => entry.id === id)) indexes.delete(id);
   }
