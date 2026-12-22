@@ -199,6 +199,7 @@
       <ul>
         <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
         <li>Remplacer ou effacer les zones demande toujours votre accord dans Carto.</li>
+        <li>Pour couper l’accès de l’assistant, décochez <span class="menu">Fichier › Pilotage par IA (MCP)</span> : il reste coupé jusqu’à la fermeture de Carto. Pour l’empêcher aussi de rouvrir Carto, retirez Carto de la configuration de l’assistant.</li>
         <li>Le jeton donne le contrôle de Carto : ne le partagez pas. <span class="menu">Fichier › Régénérer le jeton MCP…</span> en crée un nouveau ; les clients HTTP devront le reprendre.</li>
         <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. Cochez <span class="menu">Fichier › Accès par tunnel (ChatGPT web)…</span> (avec le pilotage par IA activé), puis <span class="menu">Configuration MCP…</span> donne la commande du tunnel et l’URL à jeton à déclarer dans ChatGPT. Quiconque a cette URL pilote Carto tant que le tunnel tourne : à réserver aux essais, arrêtez le tunnel après usage. Carto coupe cet accès à sa fermeture : cochez-le de nouveau la fois suivante.</li>
         <li>Les chemins réseau (<code>\\serveur\partage</code>) sont refusés pour les fichiers et dossiers donnés par l’assistant : passez par un lecteur connecté (<code>Z:\</code>).</li>

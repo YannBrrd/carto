@@ -5,7 +5,6 @@
  */
 
 import { promises as fs } from 'fs';
-import * as path from 'path';
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { resolveInside } from '../batchFiles';

@@ -41,12 +41,12 @@ export interface McpController {
   /** Reads the preference and starts the server when it is on */
   init: () => Promise<void>;
   toggle: () => Promise<void>;
-  /** Serves for this session, without changing the preference (`carto --mcp` while open) */
+  /** Serves for this session, without changing the preference (`carto --mcp` while open), unless the user turned the control off */
   serveForSession: () => Promise<void>;
   regenerateToken: () => Promise<void>;
   /** Asks for the folder the AI clients export into */
   chooseOutputDir: () => Promise<void>;
-  /** The window starts loading a page: its command handlers are gone */
+  /** The window starts loading a page, or is closed: its command handlers are gone */
   windowLoading: () => void;
   stop: () => Promise<void>;
 }
@@ -62,6 +62,8 @@ export function setupMcp(options: {
   hiddenJobs: HiddenJobs;
 }): McpController {
   let enabled = false;
+  // The user turned the control off: the relay, which starts Carto at each call, must not turn it on again
+  let turnedOff = false;
   // Never saved: the access from Internet ends with the session
   let tunnel = false;
   let outputDir = path.join(app.getPath('documents'), 'Carto MCP');
@@ -168,6 +170,7 @@ export function setupMcp(options: {
 
     async toggle() {
       enabled = !enabled;
+      turnedOff = !enabled;
       await options.preferences().set(PREF_ENABLED, enabled);
       options.onChange();
       if (enabled) await start();
@@ -175,7 +178,7 @@ export function setupMcp(options: {
     },
 
     async serveForSession() {
-      if (enabled) return;
+      if (enabled || turnedOff) return;
       enabled = true;
       options.onChange();
       await start();

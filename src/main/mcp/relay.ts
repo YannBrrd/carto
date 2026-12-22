@@ -41,7 +41,7 @@ export async function ensureServer(deps: EnsureServerDeps, timeoutMs = 60_000): 
     const endpoint = await deps.readEndpoint();
     if (endpoint && await deps.ping(endpoint)) return endpoint;
   }
-  throw new Error('Carto n\'a pas démarré son serveur MCP à temps.');
+  throw new Error('Carto n\'a pas démarré son serveur MCP à temps, ou le pilotage par IA y a été désactivé (menu Fichier).');
 }
 
 // The tools have their own shorter time limits (up to 3 minutes, waiting for the user or an export)
