@@ -5,7 +5,7 @@ import StyleSelector from './components/StyleSelector';
 import ColorEditToolbar from './components/ColorEditToolbar';
 import OfflineModePanel from './components/OfflineModePanel';
 import { RuleEditor } from './components/RuleEditor';
-import { RenderStyle, StylePreset, ColorOverridesState, ColorEditMode, ElementCategory, UpdateInfo, MultiZoneState, Zone } from './types';
+import { RenderStyle, StylePreset, ColorOverridesState, ColorEditMode, RecolorTarget, UpdateInfo, MultiZoneState, Zone } from './types';
 import { calculateContextBounds, MAX_ZONES, generateZoneId, importedZoneState } from './utils/zoneUtils';
 import { DEFAULT_PRESETS, MAPS_STYLE } from './presets/defaultPresets';
 import { applyStylePatch } from './mcp/stylePatch';
@@ -223,15 +223,16 @@ const App: React.FC = () => {
     prevZoneIdsRef.current = currentZoneIds;
   }, [multiZoneState.zones]);
 
-  // Handle applying color override to an element; it belongs to the zone that contains the
+  // Handle applying a color to elements; each override belongs to the zone that contains the
   // element, so it is removed with that zone (the active zone only when none is given)
-  const handleApplyColorOverride = useCallback((wayId: number, color: string, category: ElementCategory, zoneId?: string) => {
-    setColorOverrides(prev => ({
-      overrides: {
-        ...prev.overrides,
-        [wayId]: { wayId, color, category, zoneId: zoneId ?? multiZoneState.activeZoneId ?? undefined }
+  const handleApplyColorOverride = useCallback((targets: RecolorTarget[], color: string) => {
+    setColorOverrides(prev => {
+      const overrides = { ...prev.overrides };
+      for (const { id, category, zoneId } of targets) {
+        overrides[id] = { wayId: id, color, category, zoneId: zoneId ?? multiZoneState.activeZoneId ?? undefined };
       }
-    }));
+      return { overrides };
+    });
   }, [multiZoneState.activeZoneId]);
 
   // Reset all color overrides

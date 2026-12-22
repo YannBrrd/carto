@@ -65,6 +65,8 @@ function setupAutoUpdater() {
   });
 
   autoUpdater.on('error', (error) => {
+    // A failed installation leaves the window open: closing it must ask again
+    closeConfirmed = false;
     mainWindow?.webContents.send('update-error', error.message);
   });
 }
@@ -234,8 +236,8 @@ async function checkForUpdatesFromMenu() {
     dialog.showMessageBox(mainWindow!, {
       type: 'error',
       title: 'Erreur',
-      message: 'Impossible de vérifier les mises à jour',
-      detail: `Une erreur s'est produite lors de la vérification.\n\n${String(error)}`,
+      message: 'La mise à jour a échoué',
+      detail: `Une erreur s'est produite lors de la vérification ou du téléchargement.\n\n${String(error)}`,
       buttons: ['OK']
     });
   }

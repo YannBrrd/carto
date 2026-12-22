@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import L from 'leaflet';
+import { act, renderHook } from '@testing-library/react';
 import { useColorEditing } from './useColorEditing';
 import { ColorEditMode, Zone } from '../types';
 
@@ -29,9 +30,9 @@ describe('useColorEditing click', () => {
     const { result } = renderHook(() => useColorEditing(null, osmData, zones, mode, apply));
 
     expect(result.current.handleElementClick(2, 'building')).toBe(true);
-    expect(apply).toHaveBeenLastCalledWith(2, '#ff0000', 'building', 'zone-b');
+    expect(apply).toHaveBeenLastCalledWith([{ id: 2, category: 'building', zoneId: 'zone-b' }], '#ff0000');
     expect(result.current.handleElementClick(1, 'building')).toBe(true);
-    expect(apply).toHaveBeenLastCalledWith(1, '#ff0000', 'building', 'zone-a');
+    expect(apply).toHaveBeenLastCalledWith([{ id: 1, category: 'building', zoneId: 'zone-a' }], '#ff0000');
   });
 
   it('leaves a feature outside every zone alone', () => {
@@ -39,5 +40,22 @@ describe('useColorEditing click', () => {
     const { result } = renderHook(() => useColorEditing(null, osmData, zones, mode, apply));
     expect(result.current.handleElementClick(3, 'building')).toBe(false);
     expect(apply).not.toHaveBeenCalled();
+  });
+});
+
+describe('useColorEditing polygon', () => {
+  it('recolors every feature of the polygon in one change', () => {
+    const apply = vi.fn();
+    const map = L.map(document.createElement('div'), { center: [48.86, 2.36], zoom: 14 });
+    renderHook(() => useColorEditing(map, osmData, zones, { ...mode, selectionMode: 'polygon' }, apply));
+    const corners: L.LatLngTuple[] = [[48.84, 2.34], [48.84, 2.38], [48.88, 2.38], [48.88, 2.34], [48.84, 2.34]];
+    for (const corner of corners) {
+      act(() => { map.fire('click', { latlng: L.latLng(corner), originalEvent: { ctrlKey: false } }); });
+    }
+    expect(apply.mock.calls).toEqual([[[
+      { id: 1, category: 'building', zoneId: 'zone-a' },
+      { id: 2, category: 'building', zoneId: 'zone-b' },
+    ], '#ff0000']]);
+    map.remove();
   });
 });

@@ -229,3 +229,16 @@ describe('fetchOSMData in offline mode', () => {
     expect(ids(data)).toEqual([1]);
   });
 });
+
+describe('fetchOSMData online', () => {
+  afterEach(() => { clearAllCaches(); vi.unstubAllGlobals(); });
+
+  it('answers a small move over a dense city from the cache, without Overpass', async () => {
+    const elements = Array.from({ length: 60_000 }, (_, id) => ({ type: 'node', id, lat: 48.855, lon: 2.35 }));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ elements })));
+    vi.stubGlobal('fetch', fetchMock);
+    const first = await fetchOSMData(L.latLngBounds([48.85, 2.34], [48.86, 2.36]));
+    expect(await fetchOSMData(L.latLngBounds([48.851, 2.341], [48.861, 2.361]))).toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

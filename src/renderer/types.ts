@@ -160,6 +160,13 @@ export interface ColorOverride {
   zoneId?: string; // Zone where this override was applied (for cleanup on zone deletion)
 }
 
+// Element to recolor, with the zone that contains it
+export interface RecolorTarget {
+  id: number;
+  category: ElementCategory;
+  zoneId?: string | null;
+}
+
 // Map of wayId -> ColorOverride for fast lookup
 export interface ColorOverridesState {
   overrides: Record<number, ColorOverride>;

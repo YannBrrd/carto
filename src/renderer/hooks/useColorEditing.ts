@@ -4,7 +4,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import L from 'leaflet';
-import { ColorEditMode, ElementCategory, Zone } from '../types';
+import { ColorEditMode, ElementCategory, RecolorTarget, Zone } from '../types';
 import { isPointInPolygon } from '../utils/geometry';
 import { collectFeatures, editableFeatures, EditableFeature } from '../utils/features';
 
@@ -28,7 +28,7 @@ export function useColorEditing(
   osmData: any,
   zones: Zone[],
   colorEditMode: ColorEditMode | undefined,
-  onApplyColorOverride: ((wayId: number, color: string, category: ElementCategory, zoneId?: string) => void) | undefined,
+  onApplyColorOverride: ((targets: RecolorTarget[], color: string) => void) | undefined,
 ): UseColorEditingReturn {
   const [colorPolygonPoints, setColorPolygonPoints] = useState<L.LatLng[]>([]);
   const [colorPolygonMarkers, setColorPolygonMarkers] = useState<L.CircleMarker[]>([]);
@@ -84,7 +84,7 @@ export function useColorEditing(
     const zoneId = feature && feature.category === category ? zoneIdOf(feature.center) : null;
     if (zoneId === null) return false;
 
-    applyOverride(wayId, mode.selectedColor, category, zoneId);
+    applyOverride([{ id: wayId, category, zoneId }], mode.selectedColor);
     return true;
   }, [editable, zoneIdOf]);
 
@@ -121,6 +121,7 @@ export function useColorEditing(
     const polygonCoords = currentPoints.map(p => [p.lat, p.lng]);
     const category = mode.selectedCategory;
 
+    const targets: RecolorTarget[] = [];
     for (const [id, feature] of editable) {
       if (feature.category !== category) continue;
 
@@ -129,9 +130,9 @@ export function useColorEditing(
       const zoneId = zoneIdOf(feature.center);
       if (zoneId === null) continue;
 
-      // Apply color override
-      applyOverride(id, mode.selectedColor, category, zoneId);
+      targets.push({ id, category, zoneId });
     }
+    applyOverride(targets, mode.selectedColor);
 
     // Reset drawing state
     setColorPolygonPoints([]);

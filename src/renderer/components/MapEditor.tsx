@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { MapContainer, TileLayer, FeatureGroup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { RenderStyle, ColorOverridesState, ColorEditMode, ElementCategory, MultiZoneState, Zone } from '../types';
+import { RenderStyle, ColorOverridesState, ColorEditMode, MultiZoneState, RecolorTarget, Zone } from '../types';
 import { MAX_ZONES, mergeZoneRings, generateZoneId } from '../utils/zoneUtils';
 import { readTerritoryKml } from '../utils/kmlReader';
 import { useMenuActions, useMenuState } from '../hooks/useAppMenu';
@@ -78,7 +78,7 @@ interface MapEditorProps {
   // Other props
   colorOverrides?: ColorOverridesState;
   colorEditMode?: ColorEditMode;
-  onApplyColorOverride?: (wayId: number, color: string, category: ElementCategory, zoneId?: string) => void;
+  onApplyColorOverride?: (targets: RecolorTarget[], color: string) => void;
   useOfflineMode?: boolean;
 }
 
@@ -921,7 +921,7 @@ const MapEditor: React.FC<MapEditorProps> = ({
       if (!osmData) throw new Error('Aucune donnée chargée : placez la vue sur les zones, au zoom 15 au moins.');
       const found = findFeatures(osmData, multiZoneState.zones, query);
       if (found.length === 0) throw new Error('Aucun élément ne correspond (carto_find_features les liste).');
-      for (const feature of found) onApplyColorOverride(feature.id, normalized, feature.category, feature.zoneId ?? undefined);
+      onApplyColorOverride(found, normalized);
       return { recolored: found.length, color: normalized, ids: found.slice(0, 200).map(feature => feature.id) };
     },
     'set-view': async ({ place, bbox, center, zoom }: {

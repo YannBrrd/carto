@@ -924,6 +924,7 @@ ${highwayCss(style, 'fill')}
   interface RoadLabelPath {
     points: { x: number; y: number }[];
     halfHeight: number; // Half the text height for collision distance
+    box: L.Bounds; // Around the points and that distance
   }
   const roadLabelPaths: RoadLabelPath[] = [];
 
@@ -956,7 +957,10 @@ ${highwayCss(style, 'fill')}
     const exclusionDistance = fontSize * (finalFormat.type === 'multiline' ? 1.5 : 1.0);
     roadLabelPaths.push({
       points: pathInfo.coords,
-      halfHeight: exclusionDistance
+      halfHeight: exclusionDistance,
+      box: L.bounds(pathInfo.coords.flatMap(({ x, y }) => [
+        L.point(x - exclusionDistance, y - exclusionDistance), L.point(x + exclusionDistance, y + exclusionDistance),
+      ])),
     });
   }
 
@@ -1053,8 +1057,9 @@ ${highwayCss(style, 'fill')}
   const houseNumberParts: string[] = [];
   for (const hn of houseNumbers) {
     // Check if house number is too close to any road label path
+    const point = L.point(hn.x, hn.y);
     const isTooCloseToLabel = roadLabelPaths.some(roadLabel =>
-      distanceToPath(hn.x, hn.y, roadLabel.points) < roadLabel.halfHeight
+      roadLabel.box.contains(point) && distanceToPath(hn.x, hn.y, roadLabel.points) < roadLabel.halfHeight
     );
     if (isTooCloseToLabel) continue; // Skip house numbers that overlap with road labels
 
