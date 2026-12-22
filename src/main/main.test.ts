@@ -8,6 +8,7 @@ const electron = vi.hoisted(() => ({
   updater: null as any,
   askToClose: null as any,
   windowLoading: null as any,
+  controlOn: true,
 }));
 
 vi.mock('electron', async () => {
@@ -44,7 +45,7 @@ vi.mock('./mcp/mcpMain', () => {
   return {
     runMcpRelay: vi.fn(),
     setupMcp: () => ({
-      init: async () => {}, isEnabled: () => false, isTunnelEnabled: () => false,
+      init: async () => {}, isEnabled: () => electron.controlOn, isTunnelEnabled: () => false,
       serveForSession: async () => {}, windowLoading: electron.windowLoading,
     }),
   };
@@ -79,6 +80,12 @@ describe('AI control once the window is closed (macOS keeps the application runn
     (electron.windows[0] as EventEmitter).emit('closed');
     expect(electron.windowLoading).toHaveBeenCalledTimes(1);
 
+    // Control turned off by the user: the refused assistant brings no window up
+    electron.controlOn = false;
+    electron.app.emit('second-instance', {}, [], '', { mcpServe: true });
+    expect(electron.windows).toHaveLength(1);
+
+    electron.controlOn = true;
     electron.app.emit('second-instance', {}, [], '', { mcpServe: true });
     expect(electron.windows).toHaveLength(2);
     electron.app.emit('second-instance', {}, [], '', { mcpServe: true });

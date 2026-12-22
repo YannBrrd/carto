@@ -27,8 +27,8 @@ export interface EnsureServerDeps {
 
 const POLL_MS = 500;
 
-/** The endpoint of a running server, after starting the application if needed */
-export async function ensureServer(deps: EnsureServerDeps, timeoutMs = 60_000): Promise<McpEndpoint> {
+/** The endpoint of a running server, after starting the application if needed. Gives up before the MCP clients do (60 s by default), so that they get the reason */
+export async function ensureServer(deps: EnsureServerDeps, timeoutMs = 45_000): Promise<McpEndpoint> {
   const current = await deps.readEndpoint();
   if (current && await deps.ping(current)) return current;
 

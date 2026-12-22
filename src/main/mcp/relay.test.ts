@@ -44,7 +44,9 @@ describe('ensureServer', () => {
 
   it('gives up when the server never answers', async () => {
     const deps = fakeDeps({ ping: async () => false });
-    await expect(ensureServer(deps, 3000)).rejects.toThrow('à temps');
+    await expect(ensureServer(deps)).rejects.toThrow('à temps');
+    // The MCP clients give up after 60 s by default: the reason must reach them before
+    expect(deps.now()).toBeLessThan(55_000);
     expect(deps.launchApp).toHaveBeenCalledOnce();
   });
 });
