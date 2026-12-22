@@ -7,8 +7,8 @@
 // webRequest URL filters of the services that require an identifying user agent
 export const IDENTIFIED_API_URLS = [
   'https://overpass-api.de/*',
-  'https://overpass.kumi.systems/*',
-  'https://maps.mail.ru/osm/*',
+  'https://overpass.private.coffee/*',
+  'https://overpass.openstreetmap.fr/*',
   'https://nominatim.openstreetmap.org/*',
 ];
 

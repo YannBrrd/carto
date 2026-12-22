@@ -17,7 +17,7 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            const keepReleaseCount = 2;
+            const keepReleaseCount = 5;
 
             console.log('='.repeat(60));
             console.log('CLEANUP WORKFLOW STARTED');

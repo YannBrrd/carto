@@ -3,6 +3,8 @@ import { autoUpdater } from 'electron-updater';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
+import { CONTENT_SECURITY_POLICY } from './contentSecurityPolicy';
+import { confirmLosingZones } from './closeGuard';
 import { appUserAgent, withUserAgent, IDENTIFIED_API_URLS } from './apiUserAgent';
 import { isExternalWebUrl } from './externalLinks';
 import { navigationAction } from './navigation';
@@ -91,15 +93,7 @@ function configureSession() {
     callback({
       responseHeaders: {
         ...details.responseHeaders,
-        'Content-Security-Policy': [
-          "default-src 'self'; " +
-          "script-src 'self'; " +
-          "style-src 'self' 'unsafe-inline' https://unpkg.com; " +
-          "img-src 'self' data: https://*.tile.openstreetmap.org https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://*.openstreetmap.org https://unpkg.com blob:; " +
-          "connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems https://maps.mail.ru https://geo.api.gouv.fr https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; " +
-          "font-src 'self' data:; " +
-          "worker-src 'self' blob:;"
-        ]
+        'Content-Security-Policy': [CONTENT_SECURITY_POLICY]
       }
     });
   });
@@ -130,6 +124,12 @@ function openBatchWindow(): BrowserWindow {
   window.loadFile(path.join(__dirname, '../renderer/index.html'), { query: { mode: 'batch-cli' } });
   return window;
 }
+
+// The update restart asks before it starts the installer: the window then closes without asking again
+let closeConfirmed = false;
+
+const mayLoseZones = (): boolean =>
+  confirmLosingZones(mainWindow !== null && menuState.hasZones, question => dialog.showMessageBoxSync(mainWindow!, question));
 
 function createWindow() {
   configureSession();
@@ -176,9 +176,24 @@ function createWindow() {
     mainWindow.webContents.openDevTools();
   }
 
+  mainWindow.on('close', (event) => {
+    if (!closeConfirmed && !mayLoseZones()) event.preventDefault();
+  });
+
   mainWindow.on('closed', () => {
+    closeConfirmed = false;
     mainWindow = null;
   });
+}
+
+// macOS only installs updates of signed applications, and Carto is not signed: its page opens instead
+async function downloadUpdate(): Promise<{ openedInBrowser: boolean }> {
+  if (process.platform === 'darwin') {
+    await shell.openExternal('https://github.com/YannBrrd/carto/releases/latest');
+    return { openedInBrowser: true };
+  }
+  await autoUpdater.downloadUpdate();
+  return { openedInBrowser: false };
 }
 
 async function checkForUpdatesFromMenu() {
@@ -204,7 +219,7 @@ async function checkForUpdatesFromMenu() {
         defaultId: 0
       });
       if (response.response === 0) {
-        autoUpdater.downloadUpdate();
+        await downloadUpdate();
       }
     } else {
       dialog.showMessageBox(mainWindow!, {
@@ -233,7 +248,7 @@ function showAbout() {
     type: 'info',
     title: 'À propos de Carto',
     message: 'Carto',
-    detail: `Version: ${app.getVersion()}\n\nÉditeur de cartes interactif avec données OpenStreetMap et export SVG/PNG/PDF.\n\nLicence: GPL-3.0\n\n© 2024-2025 Yann Barraud`,
+    detail: `Version: ${app.getVersion()}\n\nÉditeur de cartes interactif avec données OpenStreetMap et export SVG/PNG/PDF.\n\nLicence: GPL-3.0\n\n© 2024-2026 Yann Barraud`,
     icon: icon,
     buttons: ['OK']
   });
@@ -488,15 +503,6 @@ ipcMain.handle('save-jpeg', async (_event, jpegDataUrl: string, filename: string
   });
 });
 
-ipcMain.handle('save-pdf', async (_event, pdfDataUrl: string, filename: string) => {
-  return saveFileWithDialog(pdfDataUrl, {
-    filename,
-    filterName: 'PDF Files',
-    extensions: ['pdf'],
-    dataUrlPrefix: /^data:application\/pdf[^,]*,/
-  });
-});
-
 // Optimized PDF save using ArrayBuffer instead of data URL (Fix 5: more efficient IPC)
 ipcMain.handle('save-pdf-buffer', async (_event, buffer: ArrayBuffer, filename: string) => {
   const result = await dialog.showSaveDialog(mainWindow!, {
@@ -575,12 +581,7 @@ ipcMain.handle('check-for-updates', async () => {
 
 ipcMain.handle('download-update', async () => {
   try {
-    const downloadPromise = autoUpdater.downloadUpdate();
-    // Ensure the promise resolves
-    if (downloadPromise) {
-      await downloadPromise;
-    }
-    return { success: true };
+    return { success: true, ...await downloadUpdate() };
   } catch (error) {
     console.error('Download update error:', error);
     mainWindow?.webContents.send('update-error', String(error));
@@ -589,6 +590,8 @@ ipcMain.handle('download-update', async () => {
 });
 
 ipcMain.handle('install-update', () => {
+  if (!mayLoseZones()) return;
+  closeConfirmed = true;
   autoUpdater.quitAndInstall(false, true);
 });
 

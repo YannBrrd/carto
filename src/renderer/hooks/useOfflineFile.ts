@@ -47,7 +47,7 @@ export function useOfflineFile(): UseOfflineFileReturn {
   // Parses and keeps a file as the offline data set
   const loadFile = useCallback((answer: OsmFileAnswer) => {
     const parsed = parseOSMXml(answer.content!);
-    setOfflineData(parsed.data, parsed.bounds);
+    setOfflineData(parsed.data);
     setHasOfflineFile(true);
     setLoadError(null);
     setOfflineMode(prev => ({

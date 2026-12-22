@@ -40,6 +40,7 @@
         <li><a href="#export">Exporter</a></li>
         <li><a href="#lot">Export par lot</a></li>
         <li><a href="#ia">Pilotage par IA (MCP)</a></li>
+        <li><a href="#confidentialite">Données et vie privée</a></li>
         <li><a href="#menus">Menus</a></li>
         <li><a href="#raccourcis">Raccourcis clavier</a></li>
         <li><a href="#problemes">En cas de problème</a></li>
@@ -199,8 +200,27 @@
         <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
         <li>Remplacer ou effacer les zones demande toujours votre accord dans Carto.</li>
         <li>Le jeton donne le contrôle de Carto : ne le partagez pas. <span class="menu">Fichier › Régénérer le jeton MCP…</span> en crée un nouveau ; les clients HTTP devront le reprendre.</li>
-        <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. Cochez <span class="menu">Fichier › Accès par tunnel (ChatGPT web)…</span> (avec le pilotage par IA activé), puis <span class="menu">Configuration MCP…</span> donne la commande du tunnel et l’URL à jeton à déclarer dans ChatGPT. Quiconque a cette URL pilote Carto tant que le tunnel tourne : à réserver aux essais, arrêtez le tunnel après usage.</li>
+        <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. Cochez <span class="menu">Fichier › Accès par tunnel (ChatGPT web)…</span> (avec le pilotage par IA activé), puis <span class="menu">Configuration MCP…</span> donne la commande du tunnel et l’URL à jeton à déclarer dans ChatGPT. Quiconque a cette URL pilote Carto tant que le tunnel tourne : à réserver aux essais, arrêtez le tunnel après usage. Carto coupe cet accès à sa fermeture : cochez-le de nouveau la fois suivante.</li>
+        <li>Les chemins réseau (<code>\\serveur\partage</code>) sont refusés pour les fichiers et dossiers donnés par l’assistant : passez par un lecteur connecté (<code>Z:\</code>).</li>
       </ul>
+    </section>
+
+    <section id="confidentialite">
+      <h2>Données et vie privée</h2>
+      <p>Carto n’a ni compte, ni publicité, ni mesure d’audience. Vos zones, vos styles et vos fichiers KML restent sur votre ordinateur. Pour dessiner la carte, Carto interroge toutefois ces services, qui voient votre adresse IP et ce que dit le tableau :</p>
+      <table>
+        <thead><tr><th scope="col">Service</th><th scope="col">Ce qu’il reçoit</th></tr></thead>
+        <tbody>
+          <tr><td>Overpass : overpass-api.de, puis en secours overpass.private.coffee et overpass.openstreetmap.fr</td><td>Le rectangle de la carte affichée, du territoire exporté ou de la commune téléchargée, jamais le contour des zones</td></tr>
+          <tr><td>CARTO : basemaps.cartocdn.com</td><td>Les tuiles du fond de carte affichées et la clé API</td></tr>
+          <tr><td>Nominatim : nominatim.openstreetmap.org</td><td>Les adresses et les lieux cherchés</td></tr>
+          <tr><td>geo.api.gouv.fr</td><td>Le texte tapé dans la recherche de communes</td></tr>
+          <tr><td>GitHub</td><td>La recherche d’une nouvelle version, au lancement</td></tr>
+        </tbody>
+      </table>
+      <p>Pour ne pas envoyer le rectangle de vos cartes à Overpass, utilisez les <a href="#donnees">communes hors-ligne</a> ou un fichier OSM ; le fond de carte CARTO se charge toujours par Internet.</p>
+      <p>Avec le <a href="#ia">pilotage par IA</a>, votre assistant lit les zones, les adresses cherchées et le chemin du dossier des exports, qui peut contenir votre nom d’utilisateur. Le fournisseur de l’assistant les reçoit donc.</p>
+      <p>Sur votre ordinateur, Carto garde vos réglages, la clé CARTO, la dernière vue, les communes téléchargées et, pour 30 jours, les données des exports par lot.</p>
     </section>
 
     <section id="menus">
@@ -233,7 +253,7 @@
       <ul>
         <li><span class="menu">Aide de Carto</span> : cette page (<kbd>F1</kbd>, <kbd>Cmd+?</kbd> sur macOS).</li>
         <li><span class="menu">Nouveautés</span> : ce qui a changé dans chaque version (<a href="#nouveautes">plus bas</a>).</li>
-        <li><span class="menu">Vérifier les mises à jour…</span> : cherche une nouvelle version et propose de la télécharger.</li>
+        <li><span class="menu">Vérifier les mises à jour…</span> : cherche une nouvelle version et propose de la télécharger (sur macOS, ouvre sa page de téléchargement).</li>
         <li><span class="menu">À propos de Carto</span> : version et licence.</li>
       </ul>
       <h3>Sur macOS</h3>
@@ -277,6 +297,16 @@
     <section id="nouveautes">
       <h2>Nouveautés</h2>
       <p>Quand une nouvelle version est disponible, le bandeau de mise à jour propose aussi ses <span class="menu">Nouveautés</span> avant de la télécharger.</p>
+
+      <h3>Version 2.5.2</h3>
+      <ul>
+        <li><strong>Vie privée</strong> : Carto n’interroge plus de serveur russe quand les autres serveurs Overpass sont indisponibles, ni unpkg.com au lancement. L’aide dit <a href="#confidentialite">quelles données partent, et vers quels services</a>.</li>
+        <li><strong>Zones protégées</strong> : fermer Carto, ou le redémarrer pour une mise à jour, demande confirmation quand des zones sont dessinées.</li>
+        <li><strong>Hors-ligne</strong> : la carte s’affiche correctement sans Internet, même au premier lancement.</li>
+        <li><strong>Pilotage par IA</strong> : l’accès par tunnel se coupe à la fermeture de Carto, et les chemins réseau donnés par l’assistant sont refusés.</li>
+        <li><strong>macOS</strong> : <span class="menu">Télécharger</span> ouvre la page de la nouvelle version, à installer soi-même. macOS 13 (Ventura) ou plus récent est désormais requis.</li>
+        <li>Application plus légère et plus rapide.</li>
+      </ul>
 
       <h3>Version 2.5.1</h3>
       <ul>

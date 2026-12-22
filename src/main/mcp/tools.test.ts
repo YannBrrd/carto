@@ -93,6 +93,10 @@ describe('Carto MCP tools', () => {
 
     expect((await call('carto_set_zones', { kmlPath: 'zone.kml' })).isError).toBe(true);
     expect((await call('carto_set_zones', { kmlPath: absolute.replace('.kml', '.txt') })).isError).toBe(true);
+    // Opening a network path on Windows sends the credentials of the session to its server
+    for (const kmlPath of ['\\\\evil.example\\share\\zone.kml', '//evil.example/share/zone.kml', '\\/evil.example/share/zone.kml']) {
+      expect((await call('carto_set_zones', { kmlPath })).isError, kmlPath).toBe(true);
+    }
     expect(readFile).toHaveBeenCalledOnce();
   });
 

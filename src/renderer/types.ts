@@ -230,11 +230,6 @@ declare global {
         path?: string;
         error?: string;
       }>;
-      savePdf: (pdfDataUrl: string, filename: string) => Promise<{
-        success: boolean;
-        path?: string;
-        error?: string;
-      }>;
       savePdfBuffer: (buffer: ArrayBuffer, filename: string) => Promise<{
         success: boolean;
         path?: string;
@@ -279,6 +274,8 @@ declare global {
       }>;
       downloadUpdate: () => Promise<{
         success: boolean;
+        /** macOS: the page of the new version opened, nothing downloads here */
+        openedInBrowser?: boolean;
         error?: string;
       }>;
       installUpdate: () => void;

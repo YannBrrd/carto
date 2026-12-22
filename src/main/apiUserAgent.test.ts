@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { appUserAgent, withUserAgent, IDENTIFIED_API_URLS } from './apiUserAgent';
+import { CONTENT_SECURITY_POLICY } from './contentSecurityPolicy';
+import { OVERPASS_SERVERS } from '../renderer/utils/osmData';
 
 describe('appUserAgent', () => {
   it('names the app, its version and where to reach its maintainer', () => {
@@ -26,15 +28,24 @@ describe('IDENTIFIED_API_URLS', () => {
     new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(url));
 
   it('covers every Overpass server and Nominatim the app calls', () => {
-    expect(matches('https://overpass-api.de/api/interpreter?data=x')).toBe(true);
-    expect(matches('https://overpass.kumi.systems/api/interpreter?data=x')).toBe(true);
-    expect(matches('https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=x')).toBe(true);
+    for (const server of OVERPASS_SERVERS) expect(matches(`${server}?data=x`), server).toBe(true);
     expect(matches('https://nominatim.openstreetmap.org/search?format=json&q=Paris')).toBe(true);
   });
 
   it('leaves map tiles and other sites alone', () => {
     expect(matches('https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/1/0/0.png')).toBe(false);
-    expect(matches('https://maps.mail.ru/other')).toBe(false);
     expect(matches('https://evil.example/overpass-api.de/')).toBe(false);
+  });
+});
+
+describe('CONTENT_SECURITY_POLICY', () => {
+  it('lets the app reach every Overpass server it tries', () => {
+    const connect = /connect-src ([^;]*)/.exec(CONTENT_SECURITY_POLICY)![1].split(' ');
+    for (const server of OVERPASS_SERVERS) expect(connect).toContain(new URL(server).origin);
+  });
+
+  it('sends nothing to Russian servers nor to a CDN for the styles of the app', () => {
+    expect(OVERPASS_SERVERS.map(server => new URL(server).hostname).filter(host => host.endsWith('.ru'))).toEqual([]);
+    expect(CONTENT_SECURITY_POLICY).not.toMatch(/\.ru\b|unpkg/);
   });
 });

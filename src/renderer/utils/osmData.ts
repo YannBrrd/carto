@@ -1,12 +1,11 @@
 import L from 'leaflet';
-import { OSMBounds } from '../types';
 import { AREA_TAGS } from './features';
 
 // Overpass API servers, tried in turn when one fails
-const OVERPASS_SERVERS = [
+export const OVERPASS_SERVERS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
 ];
 
 // Cache for OSM data (online mode)
@@ -29,7 +28,6 @@ export function setLocalSource(source: LocalSource | null): void {
 
 // Offline mode data storage
 let offlineData: { elements: any[] } | null = null;
-let offlineDataBounds: OSMBounds | null = null;
 // Index of the offline file, built once, so a view only gets the elements it shows
 let offlineIndex: OfflineIndex | null = null;
 // Last view answered from the file: a view inside it gets the same data set, so nothing is rebuilt
@@ -50,9 +48,8 @@ export interface OfflineIndex {
 /**
  * Set offline data (parsed from XML file)
  */
-export function setOfflineData(data: { elements: any[] }, bounds: OSMBounds | null): void {
+export function setOfflineData(data: { elements: any[] }): void {
   offlineData = data;
-  offlineDataBounds = bounds;
   offlineIndex = null;
   offlineViewCache = null;
   // Clear online cache when switching to offline
@@ -64,7 +61,6 @@ export function setOfflineData(data: { elements: any[] }, bounds: OSMBounds | nu
  */
 export function clearOfflineData(): void {
   offlineData = null;
-  offlineDataBounds = null;
   offlineIndex = null;
   offlineViewCache = null;
 }
@@ -166,20 +162,6 @@ export function offlineDataInBounds(index: OfflineIndex, bounds: L.LatLngBounds)
   return { elements };
 }
 
-/**
- * Get offline data bounds
- */
-export function getOfflineDataBounds(): OSMBounds | null {
-  return offlineDataBounds;
-}
-
-/**
- * Check if offline data is loaded
- */
-export function hasOfflineData(): boolean {
-  return offlineData !== null;
-}
-
 // Check if requested bounds are contained within cached bounds
 function boundsContained(requested: L.LatLngBounds, cached: L.LatLngBounds): boolean {
   return cached.contains(requested);
@@ -193,10 +175,6 @@ export function expandBounds(bounds: L.LatLngBounds, margin: number = 0.2): L.La
     [bounds.getSouth() - latDiff, bounds.getWest() - lngDiff],
     [bounds.getNorth() + latDiff, bounds.getEast() + lngDiff]
   );
-}
-
-export function clearOSMCache(): void {
-  osmCache = null;
 }
 
 // Clear cache if new bounds don't overlap with cached bounds (user moved far away)
@@ -215,12 +193,6 @@ export function clearCacheIfDisjoint(bounds: L.LatLngBounds): boolean {
     return true;
   }
   return false;
-}
-
-// Get cache memory estimate (for debugging)
-export function getCacheSize(): number {
-  if (!osmCache) return 0;
-  return osmCache.data.elements?.length || 0;
 }
 
 /**

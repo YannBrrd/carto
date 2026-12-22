@@ -38,14 +38,20 @@ export const zoneSourceSchema = {
 
 type ZoneSourceArgs = { polygons?: [number, number][][]; kml?: string; kmlPath?: string; bbox?: z.infer<typeof bbox> };
 
+/**
+ * Absolute path on a local or mapped drive. A network path (\\server\share) is refused: Windows
+ * sends the credentials of the session to the server it names
+ */
+export const isLocalAbsolutePath = (file: string) => path.isAbsolute(file) && !/^[\\/]{2}/.test(file);
+
 /** The one source of the zones, the KML file read; checked in the window (zoneInput.ts) */
 export async function readZoneSource(args: ZoneSourceArgs, readFile: (file: string) => Promise<string>) {
   const sources = [args.polygons, args.kml, args.kmlPath, args.bbox].filter(source => source !== undefined);
   if (sources.length !== 1) throw new Error('Indiquez une seule source : polygons, kml, kmlPath ou bbox.');
   let kml = args.kml;
   if (args.kmlPath !== undefined) {
-    if (!path.isAbsolute(args.kmlPath) || !/\.kml$/i.test(args.kmlPath)) {
-      throw new Error('kmlPath doit être le chemin absolu d\'un fichier .kml.');
+    if (!isLocalAbsolutePath(args.kmlPath) || !/\.kml$/i.test(args.kmlPath)) {
+      throw new Error('kmlPath doit être le chemin absolu d\'un fichier .kml, hors chemin réseau (\\\\serveur).');
     }
     kml = await readFile(args.kmlPath);
   }

@@ -25,7 +25,6 @@ import { MCP_EXPORT_FORMATS, McpExportFormat } from './protocol';
 
 const PREF_ENABLED = 'mcpEnabled';
 const PREF_OUTPUT_DIR = 'mcpOutputDir';
-const PREF_TUNNEL = 'mcpTunnel';
 
 const INSTRUCTIONS = `Carto est un éditeur de cartes OpenStreetMap ouvert sous les yeux de l'utilisateur.
 Appelez d'abord carto_get_state. Les zones (5 au plus) délimitent la carte exportée : placez la vue
@@ -75,6 +74,7 @@ export function setupMcp(options: {
   hiddenJobs: HiddenJobs;
 }): McpController {
   let enabled = false;
+  // Never saved: the access from Internet ends with the session
   let tunnel = false;
   let outputDir = path.join(app.getPath('documents'), 'Carto MCP');
   let server: McpHttpServer | null = null;
@@ -160,7 +160,7 @@ export function setupMcp(options: {
           type: 'warning',
           title: 'Accès par tunnel',
           message: 'Autoriser l\'accès à Carto par un tunnel ?',
-          detail: 'ChatGPT sur le web ne peut joindre Carto que par une adresse publique : un tunnel (cloudflared, ngrok) expose Carto sur Internet, et quiconque connaît l\'URL avec le jeton peut le piloter et écrire dans le dossier des exports. À réserver aux essais ; arrêtez le tunnel après usage et régénérez le jeton en cas de doute.',
+          detail: 'ChatGPT sur le web ne peut joindre Carto que par une adresse publique : un tunnel (cloudflared, ngrok) expose Carto sur Internet, et quiconque connaît l\'URL avec le jeton peut le piloter et écrire dans le dossier des exports. À réserver aux essais : Carto coupe cet accès à sa fermeture ; arrêtez le tunnel après usage et régénérez le jeton en cas de doute.',
           buttons: ['Autoriser', 'Annuler'],
           defaultId: 1,
           cancelId: 1,
@@ -169,7 +169,6 @@ export function setupMcp(options: {
         if (response !== 0) return;
       }
       tunnel = !tunnel;
-      await options.preferences().set(PREF_TUNNEL, tunnel);
       options.onChange();
     },
 
@@ -178,7 +177,6 @@ export function setupMcp(options: {
       const savedDir = await prefs.get(PREF_OUTPUT_DIR);
       if (typeof savedDir === 'string' && path.isAbsolute(savedDir)) outputDir = savedDir;
       enabled = options.serveForSession || (await prefs.get(PREF_ENABLED)) === true;
-      tunnel = (await prefs.get(PREF_TUNNEL)) === true;
       options.onChange();
       if (enabled) await start();
     },

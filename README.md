@@ -24,7 +24,7 @@ Application de bureau multiplateforme pour l'édition de cartes interactives ave
 - **Communes hors-ligne** : Téléchargez une fois les données de vos communes (recherche par nom ou code postal, avec suggestions) ; la carte et l'export s'en servent sans attendre les serveurs, et Carto prévient quand elles ont vieilli
 - **Mode hors-ligne** : Chargez des fichiers .osm locaux pour travailler sans connexion
 - **Panneaux réductibles** : Minimisez les panneaux pour plus d'espace carte
-- **Mises à jour automatiques** : Vérification et téléchargement des mises à jour depuis GitHub
+- **Mises à jour automatiques** : Vérification et téléchargement des mises à jour depuis GitHub (sur macOS, ouverture de la page de téléchargement)
 - **Données OSM complètes** : Routes, bâtiments, parcs, forêts, plans d'eau, cours d'eau, voies ferrées, POIs… y compris les grandes surfaces en multipolygone (lacs avec îles, fleuves, forêts avec clairières)
 - **Noms de rues intelligents** : Abréviations automatiques (Rue → r., Avenue → av., etc.)
 - **Multiplateforme** : Windows, macOS et Linux
@@ -46,7 +46,7 @@ Téléchargez la dernière version depuis la page [Releases](../../releases) :
 | **macOS** (Apple Silicon) | `Carto-X.X.X-arm64.dmg` ou `Carto-X.X.X-arm64-mac.zip` | Idem |
 | **Linux** | `Carto-X.X.X.AppImage` | `chmod +x` puis exécutez |
 
-macOS 12 (Monterey) ou plus récent est requis.
+macOS 13 (Ventura) ou plus récent est requis.
 
 #### Notes d'installation
 
@@ -294,7 +294,7 @@ Le format `.mrules` est compatible avec Maperitive. Vous pouvez :
 
 ### Prérequis
 
-- Node.js 24 (version de la CI et du Node intégré à Electron 41), ou 22.12+ au minimum (requis par Vitest 5 et Electron 41)
+- Node.js 24 (version de la CI et du Node intégré à Electron 45), ou 22.12+ au minimum (requis par Vitest 5 et Electron 45)
 - npm (inclus avec Node.js)
 
 ### Installation des dépendances
@@ -361,7 +361,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Une GitHub Release sera créée automatiquement avec les binaires Windows, macOS et Linux.
+Les tests passent d'abord ; une GitHub Release est ensuite créée automatiquement avec les binaires Windows, macOS et Linux.
 
 ---
 
@@ -422,6 +422,20 @@ xattr -cr /Applications/Carto.app
 ```
 
 Ou : Préférences Système → Sécurité → "Ouvrir quand même"
+
+---
+
+## Données et vie privée
+
+Carto n'a ni compte ni mesure d'audience ; les zones, les styles et les KML restent sur l'ordinateur. Les services interrogés voient l'adresse IP et :
+
+- **Overpass** (overpass-api.de, puis overpass.private.coffee et overpass.openstreetmap.fr) : le rectangle de la carte, jamais le contour des zones
+- **CARTO** : les tuiles affichées et la clé API
+- **Nominatim** : les adresses cherchées
+- **geo.api.gouv.fr** : le texte tapé dans la recherche de communes
+- **GitHub** : la recherche de mises à jour
+
+Avec le pilotage par IA (MCP), l'assistant et son fournisseur reçoivent les zones et le chemin du dossier des exports.
 
 ---
 
