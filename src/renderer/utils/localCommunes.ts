@@ -74,7 +74,10 @@ let entries: CommuneEntry[] = [];
 // Data of the communes a view needed, read from disk once per session
 const indexes = new Map<string, Promise<OfflineIndex | null>>();
 
-// Last view answered: a view inside it gets the same data set, so nothing is rebuilt
+// Last view answered: a view inside it gets the same data set, so nothing is rebuilt.
+// Not a much smaller view: with its margin a view covers about twice its area, 8 times one zoom level closer
+const MAX_REUSED_AREA = 4;
+const areaOf = (bounds: L.LatLngBounds) => (bounds.getNorth() - bounds.getSouth()) * (bounds.getEast() - bounds.getWest());
 let lastView: { bounds: L.LatLngBounds; communes: CommuneEntry[]; data: { elements: any[] } } | null = null;
 
 export const localCommunes = (): CommuneEntry[] => entries;
@@ -98,7 +101,8 @@ async function localData(bounds: L.LatLngBounds): Promise<{ elements: any[] } | 
   const touched = entries.filter(entry => overlaps(entry.bbox, view));
   if (touched.length === 0 || !covers(view, touched.map(entry => entry.bbox))) return null;
   // The margin of the last view may enter a commune that was not read for it
-  if (lastView?.bounds.contains(bounds) && touched.every(entry => lastView!.communes.includes(entry))) return lastView.data;
+  if (lastView?.bounds.contains(bounds) && areaOf(lastView.bounds) <= MAX_REUSED_AREA * areaOf(bounds)
+    && touched.every(entry => lastView!.communes.includes(entry))) return lastView.data;
   const listAsked = entries;
   const wider = expandBounds(bounds);
   const parts: { elements: any[] }[] = [];

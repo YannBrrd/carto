@@ -6,7 +6,8 @@ import { MAPS_STYLE } from '../presets/defaultPresets';
 import { MultiZoneState, Zone } from '../types';
 import { fetchOSMData } from '../utils/osmData';
 
-vi.mock('../utils/osmData', () => ({
+vi.mock('../utils/osmData', async importActual => ({
+  ...await importActual<typeof import('../utils/osmData')>(),
   fetchOSMData: vi.fn(async () => ({ elements: [] })),
 }));
 
@@ -251,5 +252,20 @@ describe('useExport to a given path (AI clients)', () => {
     const { outcome, setStatusMessage } = await exportTo('svg', { path: 'carte', overwrite: false });
     expect(outcome).toEqual({ success: false, error: '/out/carte.svg existe déjà.' });
     expect(setStatusMessage).toHaveBeenLastCalledWith('Erreur: /out/carte.svg existe déjà.');
+  });
+});
+
+describe('useExport data', () => {
+  it('leaves out of the SVG what a wider view loaded around the zone', async () => {
+    const node = (id: number, lat: number, lon: number) => ({ type: 'node', id, lat, lon });
+    const road = (id: number, highway: string, nodes: number[]) => ({ type: 'way', id, nodes, tags: { highway } });
+    vi.mocked(fetchOSMData).mockResolvedValueOnce({ elements: [
+      node(1, 48.856, 2.351), node(2, 48.856, 2.355), road(10, 'residential', [1, 2]),
+      node(3, 48.9, 2.45), node(4, 48.9, 2.46), road(11, 'motorway', [3, 4]),
+    ] });
+    await exportAs('svg');
+    const svg = String(saved.svg.mock.calls[0][0]);
+    expect(svg).toMatch(/<path class="[^"]*residential/);
+    expect(svg).not.toMatch(/<path class="[^"]*motorway/);
   });
 });
