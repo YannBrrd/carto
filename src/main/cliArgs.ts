@@ -31,7 +31,7 @@ export const CLI_USAGE = `Carto - export par lot de territoires KML
 Usage :
   carto --batch --input <dossier> --output <dossier> [options]
   carto --mcp      serveur MCP (stdio) pour piloter Carto depuis un client IA
-                   (Claude, Gemini CLI, Cursor...) ; démarre l'application au besoin
+                   (Claude, Gemini CLI, Cursor...) ; ouvre l'application à la première demande
 
   -i, --input <dossier>    dossier des fichiers KML (sous-dossiers compris)
   -o, --output <dossier>   dossier de sortie (même arborescence)

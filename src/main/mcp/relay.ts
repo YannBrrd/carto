@@ -1,12 +1,18 @@
 /**
  * `carto --mcp`: the stdio side of the MCP server, for clients that start a process (Claude
- * Desktop, Claude Code, Gemini CLI, Cursor...). It reaches the server of the open application,
- * starting the application if none answers, and passes the messages both ways, so that stdio
- * and HTTP clients drive the same window
+ * Desktop, Claude Code, Gemini CLI, Cursor...). It presents the tools by itself and passes the
+ * calls to the server of the application, started at the first one if none answers, so that
+ * stdio and HTTP clients drive the same window
  */
 
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+import {
+  CallToolRequestSchema, CallToolResultSchema, ReadResourceRequestSchema, ReadResourceResultSchema,
+} from '@modelcontextprotocol/sdk/types.js';
 import type { McpEndpoint } from './endpointFile';
+import { failure } from './tools';
 
 export interface EnsureServerDeps {
   readEndpoint: () => Promise<McpEndpoint | null>;
@@ -38,31 +44,26 @@ export async function ensureServer(deps: EnsureServerDeps, timeoutMs = 60_000): 
   throw new Error('Carto n\'a pas démarré son serveur MCP à temps.');
 }
 
-/** Passes the messages of each transport to the other; settles when one of them closes */
-export async function pipeTransports(a: Transport, b: Transport, log: (line: string) => void): Promise<void> {
-  let closed = false;
-  let finish: () => void = () => {};
-  const done = new Promise<void>(resolve => { finish = resolve; });
-  const closeBoth = () => {
-    if (closed) return;
-    closed = true;
-    Promise.allSettled([a.close(), b.close()]).then(() => finish());
+// The tools have their own shorter time limits (up to 3 minutes, waiting for the user or an export)
+const REQUEST_TIMEOUT_MS = 10 * 60_000;
+
+/**
+ * Sends the tool calls and resource reads of the relay's server to the application, which
+ * `connect` reaches, starting it if needed. The server answers the rest itself: assistants
+ * connect at their own start, which must not open Carto
+ */
+export function forwardToApp(server: McpServer, connect: () => Promise<Transport>): void {
+  const withApp = async <T>(action: (app: Client) => Promise<T>): Promise<T> => {
+    const app = new Client({ name: 'carto-relay', version: '1' });
+    try {
+      await app.connect(await connect());
+      return await action(app);
+    } finally {
+      await app.close();
+    }
   };
-  const forward = (to: Transport) => (message: Parameters<Transport['send']>[0]) => {
-    to.send(message).catch(error => log(`Message non transmis : ${String(error)}`));
-  };
-  a.onmessage = forward(b);
-  b.onmessage = message => {
-    // The HTTP transport sends the negotiated protocol version on its next requests
-    const version = (message as { result?: { protocolVersion?: unknown } }).result?.protocolVersion;
-    if (typeof version === 'string') b.setProtocolVersion?.(version);
-    forward(a)(message);
-  };
-  a.onclose = closeBoth;
-  b.onclose = closeBoth;
-  a.onerror = error => log(`Erreur : ${error.message}`);
-  b.onerror = error => log(`Erreur : ${error.message}`);
-  await b.start();
-  await a.start();
-  return done;
+  server.server.setRequestHandler(CallToolRequestSchema, (request, { signal }) =>
+    withApp(app => app.request(request, CallToolResultSchema, { signal, timeout: REQUEST_TIMEOUT_MS })).catch(failure));
+  server.server.setRequestHandler(ReadResourceRequestSchema, (request, { signal }) =>
+    withApp(app => app.request(request, ReadResourceResultSchema, { signal, timeout: REQUEST_TIMEOUT_MS })));
 }
