@@ -185,6 +185,8 @@ function createWindow() {
   mainWindow.on('closed', () => {
     closeConfirmed = false;
     mainWindow = null;
+    // On macOS the application goes on without a window: the AI clients must not count on it
+    mcp?.windowLoading();
   });
 }
 
@@ -367,6 +369,9 @@ app.on('ready', () => {
   app.on('second-instance', (_event, _argv, _cwd, data) => {
     if ((data as { mcpServe?: boolean } | null)?.mcpServe !== true || !mcp) return;
     mcp.serveForSession().catch(error => console.error('MCP server:', error));
+    // Turned off by the user: the refused assistant must not bring Carto up
+    if (!mcp.isEnabled()) return;
+    if (!mainWindow) createWindow();
     if (mainWindow?.isMinimized()) mainWindow.restore();
     mainWindow?.focus();
   });

@@ -188,7 +188,7 @@
       <p>Un assistant IA compatible MCP (Model Context Protocol), comme Claude, Gemini CLI, Cursor ou ChatGPT, peut piloter Carto : chercher un lieu, placer la carte, définir les zones, choisir le style ou en changer les couleurs, recolorer des éléments précis (une rue, un bâtiment, un cours d’eau), activer les options d’affichage et exporter. Vous voyez chaque action sur la carte. Les changements de style restent à enregistrer, comme dans l’éditeur de style, sauf si l’assistant les enregistre à votre demande.</p>
       <ol>
         <li><span class="menu">Fichier › Configuration MCP…</span> ouvre une fenêtre qui liste ce que demandent les clients IA (déclaration, commandes, adresse, jeton), chaque élément avec son bouton <span class="menu">Copier</span>.</li>
-        <li>Collez la déclaration dans la configuration MCP de votre client (Claude Desktop, Claude Code, Gemini CLI, Cursor…). Ces clients lancent <code>carto --mcp</code>, qui démarre Carto s’il n’est pas ouvert ; s’il l’est, c’est votre fenêtre qui répond, pour la session.</li>
+        <li>Collez la déclaration dans la configuration MCP de votre client (Claude Desktop, Claude Code, Gemini CLI, Cursor…). Ces clients lancent <code>carto --mcp</code>, qui ouvre Carto à la première demande de l’assistant s’il n’est pas ouvert ; s’il l’est, c’est votre fenêtre qui répond, pour la session.</li>
         <li>Claude Code se configure dans un terminal : collez-y la commande « Claude Code » de cette fenêtre, de la forme <code>claude mcp add carto -- "…\Carto.exe" --mcp</code>. Ajoutez <code>--scope user</code> après <code>add</code> pour retrouver Carto dans tous vos projets, et vérifiez avec <code>claude mcp list</code>. La fenêtre donne aussi la commande pour la connexion HTTP.</li>
         <li>Pour un client qui se connecte par une adresse HTTP, cochez <span class="menu">Fichier › Pilotage par IA (MCP)</span> : Carto écoute alors sur <code>http://127.0.0.1:47821/mcp</code>, et le client donne le jeton de la même fenêtre.</li>
       </ol>
@@ -199,6 +199,7 @@
       <ul>
         <li>Carto n’accepte que les connexions de cet ordinateur, avec le jeton, et refuse les pages web.</li>
         <li>Remplacer ou effacer les zones demande toujours votre accord dans Carto.</li>
+        <li>Pour couper l’accès de l’assistant, décochez <span class="menu">Fichier › Pilotage par IA (MCP)</span> : il reste coupé jusqu’à la fermeture de Carto. Pour l’empêcher aussi de rouvrir Carto, retirez Carto de la configuration de l’assistant.</li>
         <li>Le jeton donne le contrôle de Carto : ne le partagez pas. <span class="menu">Fichier › Régénérer le jeton MCP…</span> en crée un nouveau ; les clients HTTP devront le reprendre.</li>
         <li>ChatGPT sur le web n’atteint que des adresses publiques : il faut un tunnel (cloudflared, ngrok), qui expose Carto sur Internet. Cochez <span class="menu">Fichier › Accès par tunnel (ChatGPT web)…</span> (avec le pilotage par IA activé), puis <span class="menu">Configuration MCP…</span> donne la commande du tunnel et l’URL à jeton à déclarer dans ChatGPT. Quiconque a cette URL pilote Carto tant que le tunnel tourne : à réserver aux essais, arrêtez le tunnel après usage. Carto coupe cet accès à sa fermeture : cochez-le de nouveau la fois suivante.</li>
         <li>Les chemins réseau (<code>\\serveur\partage</code>) sont refusés pour les fichiers et dossiers donnés par l’assistant : passez par un lecteur connecté (<code>Z:\</code>).</li>
@@ -303,6 +304,7 @@
         <li><strong>Plus fluide en ville</strong> : un petit déplacement de la carte ne télécharge plus les données et ne redessine plus tout, avec Overpass comme avec les communes hors-ligne.</li>
         <li><strong>Plus rapide</strong> : recoloration de nombreux éléments à la fois et export des cartes avec beaucoup de numéros de rue.</li>
         <li><strong>Zones protégées</strong> : après une mise à jour qui n’a pas pu s’installer, fermer Carto demande de nouveau confirmation quand des zones sont dessinées.</li>
+        <li><strong>Pilotage par IA</strong> : Carto ne s’ouvre plus tout seul au lancement de votre assistant IA, mais à sa première demande.</li>
       </ul>
 
       <h3>Version 2.5.2</h3>

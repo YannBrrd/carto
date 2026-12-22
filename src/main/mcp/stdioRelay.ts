@@ -1,8 +1,8 @@
 /**
  * Process of `carto --mcp`, run by Electron in Node mode (ELECTRON_RUN_AS_NODE): on Windows
- * the main process of Electron gets no stdin, Node mode does. No Electron API here: it finds
- * the endpoint file of the application in its user data folder, starts the application if no
- * server answers, and relays stdio to the HTTP server of the application
+ * the main process of Electron gets no stdin, Node mode does. No Electron API here: it presents
+ * the tools, and at each call finds the endpoint file of the application in its user data folder,
+ * starts the application if no server answers, and relays the call to its HTTP server
  */
 
 import { spawn } from 'child_process';
@@ -12,7 +12,8 @@ import * as path from 'path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { McpEndpoint, readEndpoint } from './endpointFile';
-import { ensureServer, pipeTransports } from './relay';
+import { ensureServer, forwardToApp } from './relay';
+import { createCartoServer } from './cartoServer';
 
 /** Possible endpoint files: Electron's userData is <appData>/<app name>, "carto" or "Carto" */
 export function endpointCandidates(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string): string[] {
@@ -72,7 +73,7 @@ export async function runStdioRelay(): Promise<void> {
   console.log = console.info = console.warn = console.debug = (...args: unknown[]) => log(args.map(String).join(' '));
 
   const files = endpointCandidates(process.platform, process.env, os.homedir());
-  const endpoint = await ensureServer({
+  const reachApp = () => ensureServer({
     readEndpoint: () => readFirstEndpoint(files),
     ping,
     launchApp: () => {
@@ -89,12 +90,20 @@ export async function runStdioRelay(): Promise<void> {
     log,
   });
 
-  const http = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${endpoint.port}/mcp`), {
-    requestInit: { headers: { Authorization: `Bearer ${endpoint.token}` } },
+  // Calls sent together start the application once
+  let reaching: Promise<McpEndpoint> | null = null;
+  // Every call is forwarded: the tools are only presented here, and use none of their dependencies
+  const server = createCartoServer(require('../../../package.json').version, {} as Parameters<typeof createCartoServer>[1]);
+  forwardToApp(server, async () => {
+    const { port, token } = await (reaching ??= reachApp().finally(() => { reaching = null; }));
+    return new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    });
   });
   // The stdio transport does not watch for the end of stdin: the client is gone
   const clientGone = new Promise<void>(resolve => process.stdin.once('end', resolve));
-  await Promise.race([pipeTransports(new StdioServerTransport(), http, log), clientGone]);
+  await server.connect(new StdioServerTransport());
+  await clientGone;
 }
 
 if (require.main === module) {

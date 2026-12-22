@@ -7,12 +7,10 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import { spawn } from 'child_process';
 import * as path from 'path';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { PreferencesStore } from '../preferencesStore';
 import type { BatchOutputData } from '../batchFiles';
 import { createRendererBridge } from './rendererBridge';
-import { registerCartoTools } from './tools';
-import { registerExportTools } from './exportTools';
+import { createCartoServer } from './cartoServer';
 import { createExportJobs } from './exportJobs';
 import type { HiddenJobs } from '../hiddenJobs';
 import { lastProfilePath } from '../batchMain';
@@ -25,16 +23,6 @@ import { MCP_EXPORT_FORMATS, McpExportFormat } from './protocol';
 
 const PREF_ENABLED = 'mcpEnabled';
 const PREF_OUTPUT_DIR = 'mcpOutputDir';
-
-const INSTRUCTIONS = `Carto est un éditeur de cartes OpenStreetMap ouvert sous les yeux de l'utilisateur.
-Appelez d'abord carto_get_state. Les zones (5 au plus) délimitent la carte exportée : placez la vue
-(carto_set_view), définissez les zones (carto_set_zones), choisissez un style (carto_select_style),
-puis exportez (carto_export) dans le dossier des exports. Remplacer ou effacer des zones demande
-une confirmation à l'utilisateur dans Carto.
-Couleurs : carto_find_features puis carto_recolor pour des éléments précis ; carto_get_style,
-carto_set_style et carto_save_style pour le style.
-Sans toucher à la fenêtre : carto_render_territory exporte un territoire et carto_batch_export un
-dossier de KML, en page A4 ou A3 avec le profil de l'export par lot ; suivez-les avec carto_export_status.`;
 
 const endpointPath = () => path.join(app.getPath('userData'), 'mcp.json');
 
@@ -53,12 +41,12 @@ export interface McpController {
   /** Reads the preference and starts the server when it is on */
   init: () => Promise<void>;
   toggle: () => Promise<void>;
-  /** Serves for this session, without changing the preference (`carto --mcp` while open) */
+  /** Serves for this session, without changing the preference (`carto --mcp` while open), unless the user turned the control off */
   serveForSession: () => Promise<void>;
   regenerateToken: () => Promise<void>;
   /** Asks for the folder the AI clients export into */
   chooseOutputDir: () => Promise<void>;
-  /** The window starts loading a page: its command handlers are gone */
+  /** The window starts loading a page, or is closed: its command handlers are gone */
   windowLoading: () => void;
   stop: () => Promise<void>;
 }
@@ -74,6 +62,8 @@ export function setupMcp(options: {
   hiddenJobs: HiddenJobs;
 }): McpController {
   let enabled = false;
+  // The user turned the control off: the relay, which starts Carto at each call, must not turn it on again
+  let turnedOff = false;
   // Never saved: the access from Internet ends with the session
   let tunnel = false;
   let outputDir = path.join(app.getPath('documents'), 'Carto MCP');
@@ -110,7 +100,7 @@ export function setupMcp(options: {
       items: mcpClientConfigItems(input),
       all: mcpClientConfig(input),
       notes: [
-        ...(enabled ? [] : ['Les clients HTTP demandent d\'activer Fichier › Pilotage par IA (MCP) ; les autres démarrent Carto au besoin.']),
+        ...(enabled ? [] : ['Les clients HTTP demandent d\'activer Fichier › Pilotage par IA (MCP) ; les autres ouvrent Carto à leur première demande.']),
         ...(tunnel ? ['Tant que le tunnel tourne, quiconque a l\'URL du connecteur pilote Carto : arrêtez-le après usage.'] : []),
         `Les exports des assistants sont écrits dans ${outputDir}.`,
         'Le jeton donne le contrôle de Carto : ne le partagez pas.',
@@ -121,12 +111,9 @@ export function setupMcp(options: {
   const exportJobs = createExportJobs(options.hiddenJobs.run);
   const loadProfile = () => fs.readFile(lastProfilePath(), 'utf8').catch(() => null);
 
-  const createServer = () => {
-    const mcp = new McpServer({ name: 'carto', version: app.getVersion() }, { instructions: INSTRUCTIONS });
-    registerCartoTools(mcp, { invoke: bridge.invoke, outputDir: () => outputDir });
-    registerExportTools(mcp, { jobs: exportJobs, outputDir: () => outputDir, loadProfile });
-    return mcp;
-  };
+  const createServer = () => createCartoServer(app.getVersion(), {
+    invoke: bridge.invoke, jobs: exportJobs, outputDir: () => outputDir, loadProfile,
+  });
 
   const start = async (endpoint?: McpEndpoint) => {
     if (server) return;
@@ -183,6 +170,7 @@ export function setupMcp(options: {
 
     async toggle() {
       enabled = !enabled;
+      turnedOff = !enabled;
       await options.preferences().set(PREF_ENABLED, enabled);
       options.onChange();
       if (enabled) await start();
@@ -190,7 +178,7 @@ export function setupMcp(options: {
     },
 
     async serveForSession() {
-      if (enabled) return;
+      if (enabled || turnedOff) return;
       enabled = true;
       options.onChange();
       await start();

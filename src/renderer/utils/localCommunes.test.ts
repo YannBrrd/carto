@@ -239,6 +239,14 @@ describe('communes on disk', () => {
     expect(await fetchOSMData(view(48.925, 2.155, 48.935, 2.165))).not.toBe(first);
   });
 
+  it('gives a much smaller view its own data, not all of the wide view before it', async () => {
+    await initLocalCommunes();
+    await downloadCommune({ id: 'r75022', name: 'Sartrouville', bbox });
+    const wide = await fetchOSMData(view(48.92, 2.15, 48.94, 2.17));
+    expect(wide.elements).toHaveLength(3);
+    expect((await fetchOSMData(view(48.921, 2.151, 48.923, 2.153))).elements).toEqual([]);
+  });
+
   it('reads the neighbouring commune a small move enters', async () => {
     await initLocalCommunes();
     await downloadCommune({ id: 'r1', name: 'Ouest', bbox: box(48.90, 2.10, 48.96, 2.16) });

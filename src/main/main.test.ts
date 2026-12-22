@@ -7,6 +7,8 @@ const electron = vi.hoisted(() => ({
   app: null as any,
   updater: null as any,
   askToClose: null as any,
+  windowLoading: null as any,
+  controlOn: true,
 }));
 
 vi.mock('electron', async () => {
@@ -14,6 +16,8 @@ vi.mock('electron', async () => {
   const register = (name: string, handler: (...args: any[]) => any) => { electron.handlers.set(name, handler); };
   class BrowserWindow extends Emitter {
     webContents = Object.assign(new Emitter(), { send: () => {}, setWindowOpenHandler: () => {}, openDevTools: () => {}, getURL: () => '' });
+    isMinimized() { return false; }
+    focus() {}
     constructor() { super(); electron.windows.push(this); }
     loadFile() {}
   }
@@ -36,10 +40,16 @@ vi.mock('electron-updater', async () => {
   electron.updater = Object.assign(new Emitter(), { quitAndInstall: vi.fn() });
   return { autoUpdater: electron.updater };
 });
-vi.mock('./mcp/mcpMain', () => ({
-  runMcpRelay: vi.fn(),
-  setupMcp: () => ({ init: async () => {}, isEnabled: () => false, isTunnelEnabled: () => false }),
-}));
+vi.mock('./mcp/mcpMain', () => {
+  electron.windowLoading = vi.fn();
+  return {
+    runMcpRelay: vi.fn(),
+    setupMcp: () => ({
+      init: async () => {}, isEnabled: () => electron.controlOn, isTunnelEnabled: () => false,
+      serveForSession: async () => {}, windowLoading: electron.windowLoading,
+    }),
+  };
+});
 
 describe('closing after an update restart', () => {
   it('asks again when the installation failed: the zones would be lost', async () => {
@@ -61,5 +71,24 @@ describe('closing after an update restart', () => {
     electron.updater.emit('error', new Error('EACCES'));
     expect(close()).toHaveBeenCalled();
     expect(electron.askToClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('AI control once the window is closed (macOS keeps the application running)', () => {
+  it('is not ready any more, and opens a window again when the relay starts Carto', async () => {
+    await import('./main');
+    (electron.windows[0] as EventEmitter).emit('closed');
+    expect(electron.windowLoading).toHaveBeenCalledTimes(1);
+
+    // Control turned off by the user: the refused assistant brings no window up
+    electron.controlOn = false;
+    electron.app.emit('second-instance', {}, [], '', { mcpServe: true });
+    expect(electron.windows).toHaveLength(1);
+
+    electron.controlOn = true;
+    electron.app.emit('second-instance', {}, [], '', { mcpServe: true });
+    expect(electron.windows).toHaveLength(2);
+    electron.app.emit('second-instance', {}, [], '', { mcpServe: true });
+    expect(electron.windows).toHaveLength(2);
   });
 });

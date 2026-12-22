@@ -6,7 +6,7 @@ import { useState, useCallback } from 'react';
 import L from 'leaflet';
 import { RenderStyle, ColorOverridesState, MultiZoneState } from '../types';
 import { generateSVG, exportFrame, ExportFrame } from '../utils/svgGenerator';
-import { fetchOSMData } from '../utils/osmData';
+import { fetchOSMData, buildOfflineIndex, offlineDataInBounds, expandBounds } from '../utils/osmData';
 import { zonesToKml } from '../utils/kml';
 import { usePreference, PREF_KEYS } from './usePreferences';
 import {
@@ -157,7 +157,9 @@ export function useExport(
     }
 
     // Always fetch OSM data for export bounds (fetchOSMData has its own cache that verifies bounds)
-    const dataToExport = await fetchOSMData(bounds, useOfflineMode);
+    const loaded = await fetchOSMData(bounds, useOfflineMode);
+    // It may be a much wider view kept in memory: a whole city would weigh down the SVG
+    const dataToExport = offlineDataInBounds(buildOfflineIndex(loaded), expandBounds(bounds));
 
     // Generate SVG with current active style and all zones
     const svg = generateSVG(dataToExport, multiZoneState.zones, multiZoneState.contextBounds, activeStyle, map, {
